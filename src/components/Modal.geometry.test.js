@@ -109,7 +109,7 @@ describe('size', () => {
       expect(vm.position.top).toBeUndefined()
     })
 
-    it.fails('BUG: does not emit an invalid "undefinedpx" top style', () => {
+    it('does not emit an invalid "undefinedpx" top style', () => {
       const vm = geometry({ height: 'auto' })
       expect(vm.modalStyle[1].top).not.toBe('undefinedpx')
     })
@@ -129,18 +129,22 @@ describe('position', () => {
     expect(geometry({ shiftX, shiftY }).position).toEqual(expected)
   })
 
+  it('keeps an over-wide modal pinned left when dragged or resized', () => {
+    const vm = geometry({ width: 1200 })
+    vm.shiftLeft = 300
+    vm.ensureShiftInWindowBounds()
+    expect(vm.position.left).toBe(0)
+
+    setViewport(800, 800)
+    window.dispatchEvent(new Event('resize'))
+    expect(vm.position.left).toBe(0)
+  })
+
   it('pins to the top edge when taller than the viewport', () => {
     expect(geometry({ height: 1000 }).position.top).toBe(0)
   })
 
-  // Vertical uses Math.max(viewport - size, 0); horizontal does not, so the
-  // mount-time clamp feeds an inverted range into inRange() and the modal is
-  // right-aligned with its left part off-screen.
-  it('currently right-aligns a modal wider than the viewport', () => {
-    expect(geometry({ width: 1200 }).position.left).toBe(-200)
-  })
-
-  it.fails('BUG: keeps the left edge of an over-wide modal on screen', () => {
+  it('keeps the left edge of an over-wide modal on screen', () => {
     expect(geometry({ width: 1200 }).position.left).toBe(0)
   })
 
@@ -277,8 +281,7 @@ describe('resize compensation (onModalResize)', () => {
     expect(wrapper.emitted('resize')[0][0].name).toBe('test')
   })
 
-  // `const { size } = this.modal` — modal has no `size` key.
-  it.fails('BUG: the "resize" event carries the new size', () => {
+  it('the "resize" event carries the new size', () => {
     const vm = geometry()
     resize(vm, 'vue-modal-right', 10, 0)
     expect(wrapper.emitted('resize')[0][0].size).toEqual({

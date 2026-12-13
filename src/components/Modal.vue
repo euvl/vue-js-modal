@@ -317,7 +317,7 @@ export default {
         trueModalHeight
       } = this
 
-      const maxLeft = viewportWidth - trueModalWidth
+      const maxLeft = Math.max(viewportWidth - trueModalWidth, 0)
       const maxTop = Math.max(viewportHeight - trueModalHeight, 0)
 
       const left = shiftLeft + shiftX * maxLeft
@@ -421,7 +421,10 @@ export default {
       return [
         this.stylesProp,
         {
-          top: this.position.top + 'px',
+          top:
+            this.position.top === undefined
+              ? undefined
+              : this.position.top + 'px',
           left: this.position.left + 'px',
           width: this.trueModalWidth + 'px',
           height: this.isAutoHeight
@@ -591,12 +594,10 @@ export default {
         this.shiftTop = this.getResizedShiftTop(event)
       }
 
-      const { size } = this.modal
-
       this.$emit(
         'resize',
         this.createModalEvent({
-          size
+          size: event.size
         })
       )
     },
@@ -827,7 +828,7 @@ export default {
         trueModalHeight
       } = this
 
-      const maxLeft = viewportWidth - trueModalWidth
+      const maxLeft = Math.max(viewportWidth - trueModalWidth, 0)
       const maxTop = Math.max(viewportHeight - trueModalHeight, 0)
 
       const left = shiftLeft + shiftX * maxLeft
