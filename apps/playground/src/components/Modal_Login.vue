@@ -1,40 +1,47 @@
 <template>
-<modal name="demo-login" transition="pop-out" :width="modalWidth" :focus-trap="true" :height="400">
-  <div class="box">
-    <div class="box-part" id="bp-left">
-      <div class="partition" id="partition-register">
-        <div class="partition-title">CREATE ACCOUNT</div>
-        <div class="partition-form">
-          <form autocomplete="false">
+  <modal
+    name="demo-login"
+    transition="pop-out"
+    :width="modalWidth"
+    :focus-trap="true"
+    :height="400"
+  >
+    <div class="box">
+      <div class="box-part" id="bp-left">
+        <div class="partition" id="partition-register">
+          <div class="partition-title">CREATE ACCOUNT</div>
+          <div class="partition-form">
+            <form autocomplete="false">
+              <div class="autocomplete-fix">
+                <input disabled type="password" />
+              </div>
 
-            <div class="autocomplete-fix">
-              <input disabled type="password">
+              <input id="n-email" type="text" placeholder="Email" />
+              <input id="n-username" type="text" placeholder="Username" />
+              <input id="n-password2" type="password" placeholder="Password" />
+            </form>
+
+            <div style="margin-top: 42px"></div>
+
+            <div class="button-set">
+              <button id="goto-signin-btn" @click="signIn">Sign In</button>
+              <button id="register-btn" @click="register">Register</button>
             </div>
 
-            <input id="n-email" type="text" placeholder="Email">
-            <input id="n-username" type="text" placeholder="Username">
-            <input id="n-password2" type="password" placeholder="Password">
-          </form>
-
-          <div style="margin-top: 42px">
+            <button class="large-btn github-btn">
+              connect with <span>github</span>
+            </button>
+            <button class="large-btn facebook-btn">
+              connect with <span>facebook</span>
+            </button>
           </div>
-
-          <div class="button-set">
-            <button id="goto-signin-btn" @click="signIn">Sign In</button>
-            <button id="register-btn" @click="register">Register</button>
-          </div>
-
-          <button class="large-btn github-btn">connect with <span>github</span></button>
-          <button class="large-btn facebook-btn">connect with <span>facebook</span></button>
         </div>
       </div>
-    </div>
-    <div class="box-part" id="bp-right">
-      <div class="box-messages">
+      <div class="box-part" id="bp-right">
+        <div class="box-messages"></div>
       </div>
     </div>
-  </div>
-</modal>
+  </modal>
 </template>
 <script>
 const MODAL_WIDTH = 656
@@ -61,6 +68,8 @@ export default {
 }
 </script>
 <style lang="scss">
+@use 'sass:color';
+
 $background_color: #404142;
 $github_color: #dba226;
 $facebook_color: #3880ff;
@@ -164,8 +173,8 @@ $facebook_color: #3880ff;
     transition: 0.1s all;
     font-size: 10px;
     &:hover {
-      border-color: mix(#dddedf, black, 90%);
-      color: mix(#8b8c8d, black, 80%);
+      border-color: color.mix(#dddedf, black, 90%);
+      color: color.mix(#8b8c8d, black, 80%);
     }
   }
 

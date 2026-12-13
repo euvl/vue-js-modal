@@ -4,7 +4,7 @@
 *.map
 node_modules/
 npm-debug.log
-demo/dist/*
+apps/*/dist
 docs/.vuepress/dist
 coverage
 .turbo

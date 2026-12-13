@@ -1,0 +1,23 @@
+{
+  "name": "playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "vue": "catalog:vue2",
+    "vue-js-modal": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue2": "catalog:vue2",
+    "@vue-js-modal/eslint-config": "workspace:*",
+    "eslint": "catalog:",
+    "sass": "^1.109.0",
+    "vite": "catalog:"
+  }
+}

@@ -13,7 +13,7 @@
       <button @click="createBug">Create a bug</button>
       <button @click="fixBug">Fix a bug</button>
 
-      <div style="padding: 10px;">
+      <div style="padding: 10px">
         You will be able to close the window only if you have fixed all the bugs
         :)
       </div>
@@ -61,7 +61,11 @@ export default {
 </script>
 <style lang="scss">
 .error-modal {
-  transition: box-shadow 1s;
+  /* Only while open: during enter/leave Vue waits for the longest
+     transition listed, so a 1s one here would delay the close. */
+  &:not([class*='vm-transition--']) {
+    transition: box-shadow 1s;
+  }
 
   &.has-bugs {
     box-shadow: 0 24px 80px -2px rgba(255, 0, 0, 0.4) !important;

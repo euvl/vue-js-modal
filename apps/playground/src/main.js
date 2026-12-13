@@ -1,11 +1,12 @@
 import Vue from 'vue'
-import VueJsModal from 'plugin'
+import VueJsModal from 'vue-js-modal'
 import App from './App.vue'
 
 Vue.use(VueJsModal, {
   dialog: true,
   dynamicDefaults: {
-    draggable: true
+    draggable: true,
+    adaptive: true
   }
 })
 

@@ -19,7 +19,7 @@
 
     <!-- Other -->
 
-    <pre style="line-height: 1.5;">
+    <pre style="line-height: 1.5">
     
     npm install --save vue-js-modal
 
@@ -28,16 +28,33 @@
     Vue.use(VModal)
   </pre>
 
-    <div style="margin-top: 20px; margin-bottom: 15px;">
-      <button class="btn" @click="$modal.show('example-resizable')">Resizable</button>
-      <button class="btn" @click="$modal.show('example-adaptive')">Adaptive</button>
-      <button class="btn" @click="$modal.show('example-draggable')">Draggable</button>
+    <div style="margin-top: 20px; margin-bottom: 15px">
+      <button class="btn" @click="$modal.show('example-resizable')">
+        Resizable
+      </button>
+      <button class="btn" @click="$modal.show('example-adaptive')">
+        Adaptive
+      </button>
+      <button class="btn" @click="$modal.show('example-draggable')">
+        Draggable
+      </button>
       <br />
-      <button class="btn green" @click="$modal.show('dog-profile')">Demo: Dog Profile photo</button>
-      <button class="btn green" @click="$modal.show('error-modal')">Demo: Error handling</button>
-      <button class="btn green" @click="$modal.show('demo-login')">Demo: Login</button>
-      <button class="btn green" @click="$modal.show('size-modal')">Demo: Width: 60%, Height: auto</button>
-      <button :class="canBeShown ? 'btn green' : 'btn red'" @click="conditionalShow">
+      <button class="btn green" @click="$modal.show('dog-profile')">
+        Demo: Dog Profile photo
+      </button>
+      <button class="btn green" @click="$modal.show('error-modal')">
+        Demo: Error handling
+      </button>
+      <button class="btn green" @click="$modal.show('demo-login')">
+        Demo: Login
+      </button>
+      <button class="btn green" @click="$modal.show('size-modal')">
+        Demo: Width: 60%, Height: auto
+      </button>
+      <button
+        :class="canBeShown ? 'btn green' : 'btn red'"
+        @click="conditionalShow"
+      >
         Can
         <b v-if="!canBeShown">NOT</b> be shown
       </button>
@@ -50,12 +67,15 @@
 
       <button class="btn" @click="showButtonsDialog">Dialog: buttons</button>
       <br />
-      <button class="btn" @click="showDynamicRuntimeModal">Dynamic: Runtime Modal</button>
-      <button class="btn" @click="showDynamicComponentModal">Dynamic: Component Modal</button>
-      <button
-        class="btn"
-        @click="showDynamicComponentModalWithModalParams"
-      >Dynamic: Component Modal with modal params</button>
+      <button class="btn" @click="showDynamicRuntimeModal">
+        Dynamic: Runtime Modal
+      </button>
+      <button class="btn" @click="showDynamicComponentModal">
+        Dynamic: Component Modal
+      </button>
+      <button class="btn" @click="showDynamicComponentModalWithModalParams">
+        Dynamic: Component Modal with modal params
+      </button>
     </div>
   </div>
 </template>
@@ -116,8 +136,7 @@ export default {
     showButtonsDialog() {
       this.$modal.show('dialog', {
         title: 'The standard Lorem Ipsum passage',
-        text:
-          'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+        text: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
         buttons: [
           {
             title: 'Cancel',
@@ -215,6 +234,8 @@ export default {
 </script>
 
 <style lang="scss">
+@use 'sass:color';
+
 *:not(pre) {
   font-family: 'Montserrat';
   box-sizing: border-box;
@@ -251,7 +272,9 @@ pre {
   padding: 20px;
   border-radius: 3px;
 
-  box-shadow: 0 4px 36px rgba(50, 50, 93, 0.11), 0 1px 33px rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 4px 36px rgba(50, 50, 93, 0.11),
+    0 1px 33px rgba(0, 0, 0, 0.08);
 }
 
 h1,
@@ -299,7 +322,7 @@ button.btn {
     background: #50c9ba;
 
     &:hover {
-      background: mix(#50c9ba, black, 95%);
+      background: color.mix(#50c9ba, black, 95%);
     }
   }
 
@@ -308,7 +331,7 @@ button.btn {
     background: #f21368;
 
     &:hover {
-      background: mix(#f21368, black, 95%);
+      background: color.mix(#f21368, black, 95%);
     }
   }
 }

@@ -79,6 +79,7 @@ pnpm + Turborepo workspace:
 | `packages/core`          | Framework-free geometry, focus trap, DOM utils |
 | `packages/test-utils`    | Shared test helpers                            |
 | `packages/eslint-config` | Shared lint config                             |
+| `apps/playground`        | Examples site (`pnpm --filter playground dev`) |
 
 ```bash
 pnpm install

@@ -1,12 +1,12 @@
 <template>
-  <modal 
+  <modal
     name="dog-profile"
     classes="cute-dog-profile-photo"
     transition="scale"
     :height="260"
     :width="260"
   >
-    <div 
+    <div
       slot="top-right"
       class="ct-top-right"
       @click="$modal.hide('dog-profile')"

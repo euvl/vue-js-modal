@@ -1,11 +1,5 @@
 <template>
-  <modal
-    name="example-resizable"
-    :min-width="200"
-    :min-height="200"
-    :resizable="true"
-    styles="font-style: italic;"
-  >
+  <modal name="example-adaptive" :adaptive="true">
     <div class="example-modal-content">
       Appropriately exploit professional infrastructures rather than unique
       growth strategies. Assertively build leveraged growth strategies vis-a-vis
@@ -26,6 +20,6 @@
 </template>
 <script>
 export default {
-  name: 'Modal_Resizable'
+  name: 'Modal_Adaptive'
 }
 </script>

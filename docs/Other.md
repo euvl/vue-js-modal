@@ -7,24 +7,12 @@ Please consider sponsoring this project through [Github Sponsorship](https://git
 ## Development
 
 ```bash
-# Clone repo
 git clone https://github.com/euvl/vue-js-modal.git
-
-# Run unit tests
-npm run unit
-
-# Run linter
-npm run lint
-
-# Build main library for client & SSR
 cd vue-js-modal
-npm install
-npm run build
+pnpm install
 
-# Build and run demo
-cd demo
-npm install
-npm run dev
+pnpm check                       # lint, type tests, tests, build
+pnpm --filter playground dev     # examples at http://localhost:5173
 ```
 
 ## Check out
