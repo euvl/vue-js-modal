@@ -30,10 +30,7 @@
   "types": "types/index.d.ts",
   "files": [
     "dist",
-    "src",
-    "types/index.d.ts",
-    "!src/**/*.test.js",
-    "!src/__tests__"
+    "types/index.d.ts"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org"

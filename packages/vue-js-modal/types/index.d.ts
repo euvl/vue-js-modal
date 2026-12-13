@@ -9,6 +9,13 @@ export declare interface VueJSModalOptions {
 
 declare const VueJSModal: PluginObject<VueJSModalOptions>
 
+/** The modal component, for local registration. */
+export declare const Modal: ComponentOptions<Vue>
+/** The dialog component, for local registration. */
+export declare const Dialog: ComponentOptions<Vue>
+/** Package version. */
+export declare const version: string
+
 declare interface VModal {
   show(name: string, params?: object): void
   show(

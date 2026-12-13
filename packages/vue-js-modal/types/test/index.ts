@@ -1,4 +1,4 @@
-import Vue from "vue";
+import Vue, { ComponentOptions } from "vue";
 import VueJSModal, { VueJSModalOptions } from "../index";
 
 Vue.use(VueJSModal);
@@ -24,3 +24,8 @@ vm.$modal.show(
   { closed: () => {} },
   { default: () => [] }
 );
+
+// Named exports
+import { Modal, Dialog, version } from "../index";
+const components: ComponentOptions<Vue>[] = [Modal, Dialog];
+const v: string = version;
