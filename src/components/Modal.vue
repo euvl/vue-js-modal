@@ -240,6 +240,7 @@ export default {
    */
   beforeMount() {
     this.$modal.subscription.$on('toggle', this.onToggle)
+    this.$modal.subscription.$on('hide-all', this.onHideAll)
 
     window.addEventListener('resize', this.onWindowResize)
     window.addEventListener('orientationchange', this.onWindowResize)
@@ -273,6 +274,7 @@ export default {
    */
   beforeDestroy() {
     this.$modal.subscription.$off('toggle', this.onToggle)
+    this.$modal.subscription.$off('hide-all', this.onHideAll)
 
     window.removeEventListener('resize', this.onWindowResize)
     window.removeEventListener('orientationchange', this.onWindowResize)
@@ -548,6 +550,9 @@ export default {
 
         this.toggle(nextState, params)
       }
+    },
+    onHideAll() {
+      this.toggle(false)
     },
     /**
      * Initializes modal's size & position,

@@ -128,9 +128,7 @@ describe('dynamic modals', () => {
     expect(containerModals()).toHaveLength(0)
   })
 
-  // hideAll() empties the array, so modals vanish without before-close /
-  // closed and without their leave transition.
-  it.fails('BUG: hideAll() runs the normal close lifecycle', async () => {
+  it('hideAll() runs the normal close lifecycle', async () => {
     const closed = vi.fn()
     root.$modal.show(Content, {}, {}, {}, { closed })
     await settle()

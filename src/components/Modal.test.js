@@ -187,6 +187,40 @@ describe('opening and closing', () => {
   })
 })
 
+describe('hideAll', () => {
+  it('closes static modals too, through the normal lifecycle', async () => {
+    const a = await open({ name: 'a' })
+    const b = await open({ name: 'b' })
+    $modal().show('a')
+    $modal().show('b')
+    await settle()
+
+    $modal().hideAll()
+    await settle()
+
+    expect(a.vm.visible).toBe(false)
+    expect(b.vm.visible).toBe(false)
+    expect(a.emitted('closed')).toHaveLength(1)
+    expect(b.emitted('closed')).toHaveLength(1)
+  })
+
+  it('leaves closed modals alone and respects a cancelled before-close', async () => {
+    const closed = await open({ name: 'closed' })
+    const stubborn = await open(
+      { name: 'stubborn' },
+      { listeners: { 'before-close': event => event.cancel() } }
+    )
+    $modal().show('stubborn')
+    await settle()
+
+    $modal().hideAll()
+    await settle()
+
+    expect(closed.emitted('before-close')).toBeUndefined()
+    expect(stubborn.vm.visible).toBe(true)
+  })
+})
+
 describe('closing by the user', () => {
   it('closes on overlay click', async () => {
     const wrapper = await open()

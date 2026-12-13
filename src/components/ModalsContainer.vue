@@ -41,11 +41,6 @@ export default {
      */
     this.$root.__modalContainer = this
   },
-  mounted() {
-    this.$modal.subscription.$on('hide-all', () => {
-      this.modals = []
-    })
-  },
   methods: {
     add(
       component,
