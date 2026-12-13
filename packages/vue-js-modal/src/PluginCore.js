@@ -1,5 +1,5 @@
 import { createVNode, render } from 'vue'
-import { createDivInBody } from '@vue-js-modal/core'
+import { Dom } from '@vue-js-modal/core'
 import ModalsContainer from './components/ModalsContainer.vue'
 import { UNSUPPORTED_ARGUMENT_ERROR } from './utils/errors'
 
@@ -51,11 +51,11 @@ export const createModalApi = (
   const getContainer = () => {
     if (container || typeof document === 'undefined') return container
 
-    const element = createDivInBody()
+    const element = Dom.createDivInBody()
     const vnode = createVNode(ModalsContainer)
     vnode.appContext = app._context
     render(vnode, element)
-    container = vnode.component.proxy
+    container = vnode.component.exposed
 
     app.onUnmount?.(() => {
       render(null, element)
@@ -122,12 +122,7 @@ export const createModalApi = (
    */
   const isOpen = name =>
     registry.get(name).some(modal => modal.isOpen) ||
-    Boolean(
-      container?.modals.some(
-        record =>
-          record.modalAttrs.name === name && !container.instances[record.id]
-      )
-    )
+    Boolean(container?.isPending(name))
 
   return { context, show, hide, hideAll, toggle, isOpen }
 }

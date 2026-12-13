@@ -8,7 +8,13 @@
  *   pivot      { x, y } in [0, 1]: where the modal sits in the free space
  *              (0.5, 0.5 = centred)
  */
-import { inRange } from './numbers'
+/**
+ * Clamps value to [from, to]. With an inverted range (from > to) values
+ * below `from` become `from`, everything else `to`.
+ */
+export const inRange = (from, to, value) => {
+  return value < from ? from : value > to ? to : value
+}
 
 /** Resolves a px / % size against a viewport dimension. */
 export const resolveSize = (size, viewportDimension) =>

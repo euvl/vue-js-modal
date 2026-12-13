@@ -23,8 +23,9 @@ const mountResizer = (props = {}) => {
   wrapper = mount(Resizer, {
     attachTo: modalEl,
     props: {
-      viewportWidth: 1000,
-      viewportHeight: 800,
+      viewport: { width: 1000, height: 800 },
+      width: 600,
+      height: 300,
       resizeEdges: ALL_EDGES,
       ...props
     }
@@ -100,8 +101,8 @@ describe('Resizer', () => {
       width: size.width - 600,
       height: size.height - 300
     })
-    expect(modalEl.style.width).toBe(`${size.width}px`)
-    expect(modalEl.style.height).toBe(`${size.height}px`)
+    // Reports the size; the modal renders it
+    expect(modalEl.style.width).toBe('600px')
   })
 
   it('clamps to min / max', () => {
@@ -113,9 +114,9 @@ describe('Resizer', () => {
   })
 
   it('clamps to the window size', () => {
-    mountResizer()
-    setViewport(700, 800)
-    expect(drag('right', [800, 400], [950, 400]).size.width).toBe(700)
+    mountResizer({ viewport: { width: 700, height: 800 } })
+    // 600px + 200px from the left handle, capped at the 700px window
+    expect(drag('left', [200, 400], [0, 400]).size.width).toBe(700)
   })
 
   it('keeps resizing with the pointer outside the window', () => {
@@ -154,27 +155,19 @@ describe('Resizer', () => {
     expect(wrapper.vm.clicked).toBe(false)
   })
 
-  it('removes window listeners if destroyed mid-drag', () => {
+  it('stops listening if destroyed mid-drag', () => {
     mountResizer()
     const remove = vi.spyOn(window, 'removeEventListener')
     mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
 
     wrapper.unmount()
+    mouse(window, 'mousemove', 850, 400)
 
-    expect(remove).toHaveBeenCalledWith(
-      'mousemove',
-      wrapper.vm.mousemove,
-      false
+    expect(remove.mock.calls.map(([type]) => type)).toEqual(
+      expect.arrayContaining(['mousemove', 'mouseup', 'touchmove', 'touchend'])
     )
-  })
-
-  it('does not throw on pointer moves after being destroyed mid-drag', () => {
-    mountResizer()
-    mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
-    const vm = wrapper.vm
-    wrapper.unmount()
-
-    expect(() => vm.mousemove({ clientX: 850, clientY: 400 })).not.toThrow()
+    expect(wrapper.emitted('resize')).toBeUndefined()
+    remove.mockRestore()
   })
 
   it('supports touch input', () => {

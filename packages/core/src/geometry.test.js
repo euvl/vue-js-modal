@@ -1,16 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import {
-  resolveSize,
-  modalWidth,
-  modalHeight,
-  autoMaxHeight,
-  modalPosition,
-  clampShift,
-  resizeShift,
-  resizedSize,
-  clampPointer,
-  Handle
-} from './geometry'
+import * as Geometry from './geometry'
 
 const viewport = { width: 1000, height: 800 }
 const centre = { x: 0.5, y: 0.5 }
@@ -19,7 +8,7 @@ const px = value => ({ value, type: 'px' })
 const pct = value => ({ value, type: '%' })
 
 const width = (size, extra = {}) =>
-  modalWidth({
+  Geometry.modalWidth({
     width: size,
     viewport,
     adaptive: false,
@@ -29,7 +18,7 @@ const width = (size, extra = {}) =>
   })
 
 const height = (size, extra = {}) =>
-  modalHeight({
+  Geometry.modalHeight({
     height: size,
     renderedHeight: 0,
     viewport,
@@ -39,10 +28,30 @@ const height = (size, extra = {}) =>
     ...extra
   })
 
+describe('Geometry.inRange', () => {
+  it.each([
+    [0, 10, 5, 5],
+    [0, 10, -5, 0],
+    [0, 10, 15, 10],
+    [0, 10, 0, 0],
+    [0, 10, 10, 10]
+  ])('inRange(%d, %d, %d) === %d', (from, to, value, expected) => {
+    expect(Geometry.inRange(from, to, value)).toBe(expected)
+  })
+
+  // Characterizes an inverted range (from > to), which Modal hits when the
+  // modal is wider than the viewport (maxLeft < 0). The lower bound wins for
+  // values below it, the upper bound otherwise.
+  it('with an inverted range, clamps below-from to from, else to to', () => {
+    expect(Geometry.inRange(0, -100, -50)).toBe(0)
+    expect(Geometry.inRange(0, -100, 10)).toBe(-100)
+  })
+})
+
 describe('resolveSize', () => {
   it('passes px through and resolves % against the viewport dimension', () => {
-    expect(resolveSize(px(420), 1000)).toBe(420)
-    expect(resolveSize(pct(25), 800)).toBe(200)
+    expect(Geometry.resolveSize(px(420), 1000)).toBe(420)
+    expect(Geometry.resolveSize(pct(25), 800)).toBe(200)
   })
 })
 
@@ -77,7 +86,7 @@ describe('modalWidth / modalHeight', () => {
 
 describe('autoMaxHeight', () => {
   const css = (adaptive, minHeight = 0) =>
-    autoMaxHeight({ viewport, adaptive, minHeight })
+    Geometry.autoMaxHeight({ viewport, adaptive, minHeight })
 
   it('caps at the viewport (or minHeight) only when adaptive', () => {
     expect(css(false)).toBeUndefined()
@@ -87,7 +96,7 @@ describe('autoMaxHeight', () => {
 
   it('never caps a scrollable modal, which grows and scrolls instead (#674)', () => {
     expect(
-      autoMaxHeight({
+      Geometry.autoMaxHeight({
         viewport,
         adaptive: true,
         minHeight: 0,
@@ -99,7 +108,7 @@ describe('autoMaxHeight', () => {
 
 describe('modalPosition', () => {
   const position = (w, h, extra = {}) =>
-    modalPosition({
+    Geometry.modalPosition({
       viewport,
       width: w,
       height: h,
@@ -144,7 +153,13 @@ describe('modalPosition', () => {
 
 describe('clampShift', () => {
   const clamp = shift =>
-    clampShift({ viewport, width: 600, height: 300, shift, pivot: centre })
+    Geometry.clampShift({
+      viewport,
+      width: 600,
+      height: 300,
+      shift,
+      pivot: centre
+    })
 
   it('pulls an out-of-bounds shift back to the nearest edge', () => {
     expect(clamp({ left: 1000, top: 1000 })).toEqual({ left: 200, top: 250 })
@@ -162,7 +177,7 @@ describe('clampShift', () => {
 describe('modalPosition rounding', () => {
   it('floors tiny floats instead of parsing their exponent', () => {
     // 600 + 5e-7 wide in a 1000 viewport, pivot 0 + shift 5e-7
-    const { left } = modalPosition({
+    const { left } = Geometry.modalPosition({
       viewport,
       width: 600,
       height: 300,
@@ -178,7 +193,7 @@ describe('resizeShift', () => {
   // Grows a centred 600x300 modal from `handle` by `growth` and returns the
   // edges before and after.
   const edges = (w, h, shift) => {
-    const { left, top } = modalPosition({
+    const { left, top } = Geometry.modalPosition({
       viewport,
       width: w,
       height: h,
@@ -190,17 +205,17 @@ describe('resizeShift', () => {
   }
 
   it.each([
-    [Handle.Right, 100, 0, ['left', 'top', 'bottom']],
-    [Handle.Left, 100, 0, ['right', 'top', 'bottom']],
-    [Handle.Bottom, 0, 100, ['left', 'right', 'top']],
-    [Handle.Top, 0, 100, ['left', 'right', 'bottom']],
-    [Handle.BottomRight, 100, 100, ['left', 'top']],
-    [Handle.BottomLeft, 100, 100, ['right', 'top']],
-    [Handle.TopRight, 100, 100, ['left', 'bottom']],
-    [Handle.TopLeft, 100, 100, ['right', 'bottom']]
+    [Geometry.Handle.Right, 100, 0, ['left', 'top', 'bottom']],
+    [Geometry.Handle.Left, 100, 0, ['right', 'top', 'bottom']],
+    [Geometry.Handle.Bottom, 0, 100, ['left', 'right', 'top']],
+    [Geometry.Handle.Top, 0, 100, ['left', 'right', 'bottom']],
+    [Geometry.Handle.BottomRight, 100, 100, ['left', 'top']],
+    [Geometry.Handle.BottomLeft, 100, 100, ['right', 'top']],
+    [Geometry.Handle.TopRight, 100, 100, ['left', 'bottom']],
+    [Geometry.Handle.TopLeft, 100, 100, ['right', 'bottom']]
   ])('%s keeps %j fixed', (handle, dw, dh, fixed) => {
     const before = edges(600, 300, noShift)
-    const shift = resizeShift({
+    const shift = Geometry.resizeShift({
       handle,
       growth: { width: dw, height: dh },
       shift: noShift
@@ -216,7 +231,7 @@ describe('resizeShift', () => {
     'keeps the opposite edges fixed with pivot %j',
     pivot => {
       const at = (w, h, shift) => {
-        const { left, top } = modalPosition({
+        const { left, top } = Geometry.modalPosition({
           viewport,
           width: w,
           height: h,
@@ -229,14 +244,14 @@ describe('resizeShift', () => {
       // Start away from the window edges so clamping doesn't interfere.
       const start = { left: 100 - pivot.x * 200, top: 100 - pivot.y * 200 }
       const cases = [
-        [Handle.Right, 100, 0, ['left', 'top']],
-        [Handle.Left, 100, 0, ['right', 'top']],
-        [Handle.Bottom, 0, 100, ['top', 'left']],
-        [Handle.TopLeft, 100, 100, ['right', 'bottom']]
+        [Geometry.Handle.Right, 100, 0, ['left', 'top']],
+        [Geometry.Handle.Left, 100, 0, ['right', 'top']],
+        [Geometry.Handle.Bottom, 0, 100, ['top', 'left']],
+        [Geometry.Handle.TopLeft, 100, 100, ['right', 'bottom']]
       ]
       for (const [handle, dw, dh, fixed] of cases) {
         const before = at(600, 300, start)
-        const shift = resizeShift({
+        const shift = Geometry.resizeShift({
           handle,
           growth: { width: dw, height: dh },
           shift: start,
@@ -254,7 +269,11 @@ describe('resizeShift', () => {
     const shift = { left: 5, top: 6 }
 
     expect(
-      resizeShift({ handle: 'nope', growth: { width: 1, height: 1 }, shift })
+      Geometry.resizeShift({
+        handle: 'nope',
+        growth: { width: 1, height: 1 },
+        shift
+      })
     ).toBe(shift)
     expect(error).toHaveBeenCalled()
   })
@@ -263,7 +282,7 @@ describe('resizeShift', () => {
 describe('resizedSize', () => {
   const element = { left: 200, top: 250, width: 600, height: 300 }
   const size = (handle, pointer, previousPointer, extra = {}) =>
-    resizedSize({
+    Geometry.resizedSize({
       handle,
       pointer,
       previousPointer,
@@ -275,12 +294,27 @@ describe('resizedSize', () => {
     })
 
   it.each([
-    [Handle.Right, { x: 850, y: 400 }, { x: 800, y: 400 }, [650, 300]],
-    [Handle.Bottom, { x: 500, y: 600 }, { x: 500, y: 550 }, [600, 350]],
-    [Handle.Left, { x: 150, y: 400 }, { x: 200, y: 400 }, [650, 300]],
-    [Handle.Top, { x: 500, y: 200 }, { x: 500, y: 250 }, [600, 350]],
-    [Handle.TopLeft, { x: 150, y: 200 }, { x: 200, y: 250 }, [650, 350]],
-    [Handle.BottomRight, { x: 850, y: 600 }, { x: 800, y: 550 }, [650, 350]]
+    [Geometry.Handle.Right, { x: 850, y: 400 }, { x: 800, y: 400 }, [650, 300]],
+    [
+      Geometry.Handle.Bottom,
+      { x: 500, y: 600 },
+      { x: 500, y: 550 },
+      [600, 350]
+    ],
+    [Geometry.Handle.Left, { x: 150, y: 400 }, { x: 200, y: 400 }, [650, 300]],
+    [Geometry.Handle.Top, { x: 500, y: 200 }, { x: 500, y: 250 }, [600, 350]],
+    [
+      Geometry.Handle.TopLeft,
+      { x: 150, y: 200 },
+      { x: 200, y: 250 },
+      [650, 350]
+    ],
+    [
+      Geometry.Handle.BottomRight,
+      { x: 850, y: 600 },
+      { x: 800, y: 550 },
+      [650, 350]
+    ]
   ])('%s to %j → %j', (handle, pointer, previous, [w, h]) => {
     expect(size(handle, pointer, previous)).toEqual({ width: w, height: h })
   })
@@ -288,7 +322,7 @@ describe('resizedSize', () => {
   it('clamps to [min, max]', () => {
     expect(
       size(
-        Handle.BottomRight,
+        Geometry.Handle.BottomRight,
         { x: 990, y: 790 },
         { x: 800, y: 550 },
         { min: { width: 0, height: 0 }, max: { width: 700, height: 320 } }
@@ -296,7 +330,7 @@ describe('resizedSize', () => {
     ).toEqual({ width: 700, height: 320 })
     expect(
       size(
-        Handle.Right,
+        Geometry.Handle.Right,
         { x: 300, y: 400 },
         { x: 800, y: 400 },
         {
@@ -307,16 +341,26 @@ describe('resizedSize', () => {
   })
 
   it('treats a pointer outside the viewport as on its edge', () => {
-    expect(size(Handle.Right, { x: 1200, y: 400 }, { x: 800, y: 400 })).toEqual(
-      size(Handle.Right, { x: 1000, y: 400 }, { x: 800, y: 400 })
+    expect(
+      size(Geometry.Handle.Right, { x: 1200, y: 400 }, { x: 800, y: 400 })
+    ).toEqual(
+      size(Geometry.Handle.Right, { x: 1000, y: 400 }, { x: 800, y: 400 })
     )
-    expect(size(Handle.Bottom, { x: 500, y: 900 }, { x: 500, y: 550 })).toEqual(
-      size(Handle.Bottom, { x: 500, y: 800 }, { x: 500, y: 550 })
+    expect(
+      size(Geometry.Handle.Bottom, { x: 500, y: 900 }, { x: 500, y: 550 })
+    ).toEqual(
+      size(Geometry.Handle.Bottom, { x: 500, y: 800 }, { x: 500, y: 550 })
     )
   })
 
   it('clampPointer holds a pointer inside the viewport', () => {
-    expect(clampPointer({ x: -40, y: 900 }, viewport)).toEqual({ x: 0, y: 800 })
-    expect(clampPointer({ x: 10, y: 20 }, viewport)).toEqual({ x: 10, y: 20 })
+    expect(Geometry.clampPointer({ x: -40, y: 900 }, viewport)).toEqual({
+      x: 0,
+      y: 800
+    })
+    expect(Geometry.clampPointer({ x: 10, y: 20 }, viewport)).toEqual({
+      x: 10,
+      y: 20
+    })
   })
 })

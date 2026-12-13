@@ -1,11 +1,5 @@
 const INPUT_NODE_NAMES = ['INPUT', 'TEXTAREA', 'SELECT']
 
-export const generateId = (
-  (index = 0) =>
-  () =>
-    (index++).toString()
-)()
-
 export const createDivInBody = () => {
   const div = document.createElement('div')
   document.body.appendChild(div)
@@ -67,4 +61,35 @@ export const isInput = element => {
 
 export const getTouchEvent = event => {
   return event.touches && event.touches.length > 0 ? event.touches[0] : event
+}
+
+/** null where ResizeObserver is missing (old browsers, SSR) */
+export const createResizeObserver = callback =>
+  typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(callback)
+
+/**
+ * Follows the pointer (mouse or touch) on window until it is released, so it
+ * keeps working outside the element and outside the browser window.
+ * move(point, event) gets clientX/clientY; returns a function that stops.
+ */
+export const trackPointer = ({ move, end }) => {
+  const onMove = event => move(getTouchEvent(event), event)
+  const onEnd = event => {
+    stop()
+    end?.(event)
+  }
+  const stop = () => {
+    window.removeEventListener('mousemove', onMove)
+    window.removeEventListener('touchmove', onMove)
+    window.removeEventListener('mouseup', onEnd)
+    window.removeEventListener('touchend', onEnd)
+  }
+
+  window.addEventListener('mousemove', onMove)
+  // Not passive, so move() can preventDefault() page scrolling.
+  window.addEventListener('touchmove', onMove, { passive: false })
+  window.addEventListener('mouseup', onEnd)
+  window.addEventListener('touchend', onEnd)
+
+  return stop
 }

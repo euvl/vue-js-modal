@@ -1,186 +1,124 @@
 <template>
-  <div>
+  <div @mousedown="start" @touchstart="start">
     <div v-if="resizeEdges.includes('t')" class="vue-modal-top"></div>
     <div v-if="resizeEdges.includes('b')" class="vue-modal-bottom"></div>
     <div v-if="resizeEdges.includes('l')" class="vue-modal-left"></div>
     <div v-if="resizeEdges.includes('r')" class="vue-modal-right"></div>
     <div v-if="resizeEdges.includes('tr')" class="vue-modal-topRight"></div>
     <div v-if="resizeEdges.includes('tl')" class="vue-modal-topLeft"></div>
-    <div v-if="resizeEdges.includes('br')" :id="getID" :class="className"></div>
+    <div
+      v-if="resizeEdges.includes('br')"
+      :id="resizeIndicator ? 'vue-modal-triangle' : undefined"
+      :class="['vue-modal-bottomRight', { clicked }]"
+    ></div>
     <div v-if="resizeEdges.includes('bl')" class="vue-modal-bottomLeft"></div>
   </div>
 </template>
-<script>
-import {
-  windowWidthWithoutScrollbar,
-  getTouchEvent,
-  resizedSize,
-  clampPointer
-} from '@vue-js-modal/core'
 
-export default {
-  name: 'VueJsModalResizer',
-  props: {
-    minHeight: {
-      type: Number,
-      default: 0
-    },
-    minWidth: {
-      type: Number,
-      default: 0
-    },
-    maxWidth: {
-      type: Number,
-      default: Number.MAX_SAFE_INTEGER
-    },
-    maxHeight: {
-      type: Number,
-      default: Number.MAX_SAFE_INTEGER
-    },
-    viewportWidth: {
-      type: Number,
-      required: true
-    },
-    viewportHeight: {
-      type: Number,
-      required: true
-    },
-    resizeIndicator: {
-      type: Boolean,
-      default: true
-    },
-    resizeEdges: {
-      type: Array,
-      required: true
-    }
-  },
-  emits: ['resize', 'resize-stop'],
-  data() {
-    return {
-      clicked: false,
-      targetClass: '',
-      size: {},
-      initialX: 0,
-      initialY: 0
-    }
-  },
-  computed: {
-    className() {
-      const { clicked } = this
-      return ['vue-modal-bottomRight', { clicked }]
-    },
-    getID() {
-      if (this.resizeIndicator) return 'vue-modal-triangle'
-      else return ''
-    }
-  },
-  mounted() {
-    this.$el.addEventListener('mousedown', this.start, false)
-    this.$el.addEventListener('touchstart', this.start, false)
-  },
-  beforeUnmount() {
-    this.removeWindowListeners()
-  },
-  methods: {
-    start(event) {
-      const { clientX, clientY } = getTouchEvent(event)
+<script setup>
+/**
+ * Resize handles. Reports the new size; the modal renders it.
+ */
+import { getCurrentInstance, onBeforeUnmount, ref } from 'vue'
+import { Dom, Geometry } from '@vue-js-modal/core'
 
-      // First class only: the corner handle also gets "clicked" while active.
-      this.targetClass = event.target.classList[0] || ''
-      this.clicked = true
-      this.initialX = clientX
-      this.initialY = clientY
+defineOptions({ name: 'VueJsModalResizer' })
 
-      window.addEventListener('mousemove', this.mousemove, false)
-      window.addEventListener('mouseup', this.stop, false)
-      window.addEventListener('touchmove', this.mousemove, false)
-      window.addEventListener('touchend', this.stop, false)
+const props = defineProps({
+  minWidth: { type: Number, default: 0 },
+  minHeight: { type: Number, default: 0 },
+  maxWidth: { type: Number, default: Number.MAX_SAFE_INTEGER },
+  maxHeight: { type: Number, default: Number.MAX_SAFE_INTEGER },
+  /** { width, height } of the window without the scrollbar */
+  viewport: { type: Object, required: true },
+  /** Current size of the modal (px) */
+  width: { type: Number, required: true },
+  height: { type: Number, required: true },
+  resizeIndicator: { type: Boolean, default: true },
+  resizeEdges: { type: Array, required: true }
+})
 
-      event.stopPropagation()
-      event.preventDefault()
-    },
+const emit = defineEmits(['resize', 'resize-stop'])
 
-    removeWindowListeners() {
-      window.removeEventListener('mousemove', this.mousemove, false)
-      window.removeEventListener('mouseup', this.stop, false)
-      window.removeEventListener('touchmove', this.mousemove, false)
-      window.removeEventListener('touchend', this.stop, false)
-    },
+const instance = getCurrentInstance()
+const clicked = ref(false)
 
-    stop() {
-      this.clicked = false
-      this.targetClass = ''
-      this.initialX = 0
-      this.initialY = 0
+/* Per drag: the handle, the last pointer position and the size so far */
+let handle = ''
+let pointer = null
+let size = null
+let stopTracking = null
 
-      this.removeWindowListeners()
+const modalElement = () => instance.proxy.$el?.parentElement
 
-      this.$emit('resize-stop', {
-        element: this.$el.parentElement,
-        size: this.size
-      })
-    },
+const start = event => {
+  const { clientX, clientY } = Dom.getTouchEvent(event)
 
-    mousemove(event) {
-      this.resize(event)
-    },
-    resize(pointerEvent) {
-      const el = this.$el.parentElement
+  stopTracking?.()
+  // First class only: the corner handle also gets "clicked" while active.
+  handle = event.target.classList[0] || ''
+  pointer = { x: clientX, y: clientY }
+  size = { width: props.width, height: props.height }
+  clicked.value = true
 
-      if (!el) return
+  stopTracking = Dom.trackPointer({ move: resize, end: stop })
 
-      const { clientX, clientY } = getTouchEvent(pointerEvent)
-      const viewport = {
-        width: this.viewportWidth,
-        height: this.viewportHeight
-      }
-      // Outside the window the pointer counts as on its edge, so resizing
-      // carries on (and does not jump when it comes back).
-      const pointer = clampPointer({ x: clientX, y: clientY }, viewport)
-      const styleWidth = parseInt(el.style.width.replace('px', ''))
-      const styleHeight = parseInt(el.style.height.replace('px', ''))
-
-      const size = resizedSize({
-        handle: this.targetClass,
-        pointer,
-        previousPointer: { x: this.initialX, y: this.initialY },
-        element: {
-          left: el.offsetLeft,
-          top: el.offsetTop,
-          width: styleWidth,
-          height: styleHeight
-        },
-        viewport,
-        min: { width: this.minWidth, height: this.minHeight },
-        max: {
-          width: Math.min(windowWidthWithoutScrollbar(), this.maxWidth),
-          height: Math.min(window.innerHeight, this.maxHeight)
-        }
-      })
-
-      this.initialX = pointer.x
-      this.initialY = pointer.y
-      this.size = size
-
-      // Growth per dimension, used by Modal to shift itself
-      const dimGrowth = {
-        width: size.width - styleWidth,
-        height: size.height - styleHeight
-      }
-
-      el.style.width = size.width + 'px'
-      el.style.height = size.height + 'px'
-
-      this.$emit('resize', {
-        element: el,
-        size,
-        direction: this.targetClass,
-        dimGrowth
-      })
-    }
-  }
+  event.stopPropagation()
+  event.preventDefault()
 }
+
+const stop = () => {
+  stopTracking?.()
+  stopTracking = null
+  clicked.value = false
+  emit('resize-stop', { element: modalElement(), size })
+}
+
+const resize = ({ clientX, clientY }) => {
+  const element = modalElement()
+
+  if (!element) {
+    return
+  }
+
+  // Outside the window the pointer counts as on its edge, so resizing
+  // carries on (and does not jump when it comes back).
+  const next = Geometry.clampPointer({ x: clientX, y: clientY }, props.viewport)
+
+  const resized = Geometry.resizedSize({
+    handle,
+    pointer: next,
+    previousPointer: pointer,
+    element: {
+      left: element.offsetLeft,
+      top: element.offsetTop,
+      ...size
+    },
+    viewport: props.viewport,
+    min: { width: props.minWidth, height: props.minHeight },
+    max: {
+      width: Math.min(props.viewport.width, props.maxWidth),
+      height: Math.min(props.viewport.height, props.maxHeight)
+    }
+  })
+
+  // Growth per dimension, used by the modal to shift itself
+  const dimGrowth = {
+    width: resized.width - size.width,
+    height: resized.height - size.height
+  }
+
+  pointer = next
+  size = resized
+
+  emit('resize', { element, size: resized, direction: handle, dimGrowth })
+}
+
+onBeforeUnmount(() => stopTracking?.())
+
+defineExpose({ clicked })
 </script>
+
 <style>
 .vue-modal-top,
 .vue-modal-bottom,

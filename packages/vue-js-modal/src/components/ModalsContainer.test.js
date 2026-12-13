@@ -25,10 +25,12 @@ const Content = {
   }
 }
 
-/** The container's list of dynamic modals (internal state). */
+/** The dynamic modals the container renders, with the props they get. */
 const containerModals = () =>
-  document.getElementById('modals-container')?.__vueParentComponent.proxy
-    .modals ?? []
+  (
+    document.getElementById('modals-container')?.__vueParentComponent.subTree
+      .children ?? []
+  ).map(vnode => ({ modalAttrs: vnode.props }))
 
 beforeEach(() => {
   setViewport(1000, 800)

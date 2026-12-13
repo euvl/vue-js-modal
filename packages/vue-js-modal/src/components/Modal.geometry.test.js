@@ -217,7 +217,7 @@ describe('position', () => {
     setViewport(600, 400)
     window.dispatchEvent(new Event('resize'))
 
-    expect(vm.viewportWidth).toBe(600)
+    expect(vm.viewport.width).toBe(600)
     expect(vm.trueModalWidth).toBe(300)
     expect(vm.position).toEqual({ left: 150, top: 50 })
   })

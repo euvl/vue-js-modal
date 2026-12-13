@@ -1,7 +1,20 @@
 <script>
-import { h, markRaw, mergeProps, toHandlers } from 'vue'
-import { generateId, isFunction } from '@vue-js-modal/core'
+/**
+ * Renders modals shown with $modal.show(Component, ...). The plugin mounts
+ * one per app, with the app's context, and talks to it through expose().
+ */
+import {
+  defineComponent,
+  h,
+  inject,
+  markRaw,
+  mergeProps,
+  nextTick,
+  reactive,
+  toHandlers
+} from 'vue'
 import Modal from './Modal.vue'
+import { ModalApiKey } from '../keys'
 
 const PREFIX = 'dynamic_modal_'
 
@@ -10,36 +23,41 @@ const toSlots = slots =>
   Object.fromEntries(
     Object.entries(slots).map(([name, slot]) => [
       name,
-      isFunction(slot) ? slot : () => slot
+      typeof slot === 'function' ? slot : () => slot
     ])
   )
 
-export default {
+let nextId = 0
+
+export default defineComponent({
   name: 'VueJsModalsContainer',
-  data() {
-    return {
-      modals: []
+  setup(_, { expose }) {
+    const $modal = inject(ModalApiKey)
+    const modals = reactive([])
+    // Modal instances by id; not reactive, written from ref callbacks
+    const instances = {}
+
+    const remove = id => {
+      const index = modals.findIndex(modal => modal.id === id)
+
+      if (index !== -1) {
+        modals.splice(index, 1)
+      }
     }
-  },
-  created() {
-    // Not reactive: written from ref callbacks during render.
-    this.instances = {}
-  },
-  methods: {
-    add(
+
+    const add = (
       component,
       componentAttrs = {},
       modalAttrs = {},
       modalListeners = {},
       componentSlots = {}
-    ) {
-      const id = generateId()
-      const name = modalAttrs.name || PREFIX + id
+    ) => {
+      const id = String(nextId++)
 
-      this.modals.push(
+      modals.push(
         markRaw({
           id,
-          modalAttrs: { ...modalAttrs, name },
+          modalAttrs: { ...modalAttrs, name: modalAttrs.name || PREFIX + id },
           modalListeners,
           component: markRaw(component),
           componentAttrs,
@@ -47,53 +65,52 @@ export default {
         })
       )
 
-      this.$nextTick(() => {
-        const instance = this.instances[id]
+      nextTick(() => {
+        const instance = instances[id]
         instance?.toggle(true)
 
         // before-open can cancel the opening; then "closed" never fires.
         if (instance && !instance.isOpen) {
-          this.remove(id)
+          remove(id)
         }
       })
-    },
-    remove(id) {
-      const index = this.modals.findIndex(modal => modal.id === id)
-
-      if (index !== -1) {
-        this.modals.splice(index, 1)
-      }
     }
-  },
-  render() {
-    return h(
-      'div',
-      { id: 'modals-container' },
-      this.modals.map(modal => {
-        const { name } = modal.modalAttrs
 
-        return h(
-          Modal,
-          mergeProps(modal.modalAttrs, toHandlers(modal.modalListeners), {
-            key: modal.id,
-            ref: instance => {
-              if (instance) this.instances[modal.id] = instance
-              else delete this.instances[modal.id]
-            },
-            onClosed: () => this.remove(modal.id)
-          }),
-          () =>
-            h(
-              modal.component,
-              {
-                ...modal.componentAttrs,
-                onClose: params => this.$modal.hide(name, params)
+    /** Shown in this tick and not rendered yet */
+    const isPending = name =>
+      modals.some(
+        modal => modal.modalAttrs.name === name && !instances[modal.id]
+      )
+
+    expose({ add, isPending })
+
+    return () =>
+      h(
+        'div',
+        { id: 'modals-container' },
+        modals.map(modal =>
+          h(
+            Modal,
+            mergeProps(modal.modalAttrs, toHandlers(modal.modalListeners), {
+              key: modal.id,
+              ref: instance => {
+                if (instance) instances[modal.id] = instance
+                else delete instances[modal.id]
               },
-              modal.componentSlots
-            )
+              onClosed: () => remove(modal.id)
+            }),
+            () =>
+              h(
+                modal.component,
+                {
+                  ...modal.componentAttrs,
+                  onClose: params => $modal.hide(modal.modalAttrs.name, params)
+                },
+                modal.componentSlots
+              )
+          )
         )
-      })
-    )
+      )
   }
-}
+})
 </script>

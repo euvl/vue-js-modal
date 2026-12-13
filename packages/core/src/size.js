@@ -42,7 +42,8 @@ const getType = value => {
   }
 }
 
-export const parseNumber = value => {
+/** "10px", "50%", 10 or "auto" -> { type, value } */
+export const parse = value => {
   switch (typeof value) {
     case 'number':
       return { type: 'px', value }
@@ -53,9 +54,10 @@ export const parseNumber = value => {
   }
 }
 
-export const validateNumber = value => {
+/** A non-negative px or % size */
+export const isValid = value => {
   if (typeof value === 'string') {
-    let num = parseNumber(value)
+    const num = parse(value)
 
     return (num.type === '%' || num.type === 'px') && num.value >= 0
   }

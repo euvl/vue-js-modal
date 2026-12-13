@@ -31,6 +31,23 @@ afterEach(() => {
 })
 
 describe('opening and closing', () => {
+  it('emits "closed" once when re-opened and closed before rendering', async () => {
+    const closed = vi.fn()
+    const wrapper = await open({}, { listeners: { closed } })
+    $modal().show('test')
+    await settle()
+    $modal().hide('test')
+    await settle()
+
+    $modal().show('test')
+    await wrapper.vm.$nextTick() // container rendered, transitions not yet
+    $modal().hide('test')
+    await settle()
+
+    expect(closed).toHaveBeenCalledTimes(2)
+    expect(wrapper.vm.visible).toBe(false)
+  })
+
   it('renders nothing until shown', async () => {
     const wrapper = await open()
     expect(wrapper.find('.vm--container').exists()).toBe(false)
@@ -602,7 +619,7 @@ describe('draggable', () => {
   })
 
   it('lets taps through and blocks page scroll while touch-dragging', async () => {
-    const add = vi.spyOn(document, 'addEventListener')
+    const add = vi.spyOn(window, 'addEventListener')
     const wrapper = await open({ draggable: true })
     $modal().show('test')
     await settle()
@@ -681,7 +698,7 @@ describe('draggable', () => {
     const wrapper = await open({ draggable: true })
     $modal().show('test')
     await settle()
-    const remove = vi.spyOn(document, 'removeEventListener')
+    const remove = vi.spyOn(window, 'removeEventListener')
 
     mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
     wrapper.unmount()

@@ -20,6 +20,7 @@ Added:
 * `escape` prop: `"close"`, `"none"` or `"pass"` (also exported as `EscapeStrategy`); default follows `clickToClose`
 * `$modal.isOpen(name)`; counts a dynamic modal from the moment it is shown
 * `<v-dialog name="...">` for several dialogs (default name is still `"dialog"`)
+* A template ref on `<Modal>` exposes `toggle(open, params)` and `isOpen`
 
 Changed:
 
@@ -31,6 +32,8 @@ Changed:
 * Fix: `height: "auto"` + `adaptive` + `scrollable` scrolls instead of clipping the content
 * Fix: resizing continues when the pointer leaves the window
 * Fix: changing `draggable` on an open modal takes effect
+* Fix: `closed` no longer fires twice when a modal is re-opened and closed before it renders
+* Components use `<script setup>`; one shared Escape listener instead of one per modal
 
 v 2.0.2
 

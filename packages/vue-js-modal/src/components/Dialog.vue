@@ -43,88 +43,56 @@
     <div v-else class="vue-dialog-buttons-none" />
   </Modal>
 </template>
-<script>
-import { markRaw } from 'vue'
+<script setup>
+import { computed, markRaw, ref } from 'vue'
 import Modal from './Modal.vue'
 
-export default {
-  name: 'VueJsDialog',
-  components: { Modal },
-  props: {
-    /** Modal name for $modal.show(name, params); use one per dialog (#722). */
-    name: {
-      type: String,
-      default: 'dialog'
-    },
-    width: {
-      type: [Number, String],
-      default: 400
-    },
-    clickToClose: {
-      type: Boolean,
-      default: true
-    },
-    transition: {
-      type: String,
-      default: 'vm-transition--modal'
-    },
-    /**
-     * Render title, text and button titles as HTML (default, as before).
-     * Set to false when they can contain user input.
-     */
-    html: {
-      type: Boolean,
-      default: true
-    }
-  },
-  emits: ['before-opened', 'opened', 'before-closed', 'closed'],
-  data() {
-    return {
-      params: {}
-    }
-  },
-  computed: {
-    contentProp() {
-      return this.html ? 'innerHTML' : 'textContent'
-    },
-    buttons() {
-      return this.params.buttons || []
-    },
-    /**
-     * Returns FLEX style with correct width for arbitrary number of
-     * buttons.
-     */
-    buttonStyle() {
-      return {
-        flex: `1 1 ${100 / this.buttons.length}%`
-      }
-    }
-  },
-  methods: {
-    beforeOpened(event) {
-      // Raw: params.component is a component definition.
-      this.params = markRaw({ ...event.params })
-      this.$emit('before-opened', event)
-    },
+defineOptions({ name: 'VueJsDialog' })
 
-    beforeClosed(event) {
-      // Keep params: a listener may cancel the close.
-      this.$emit('before-closed', event)
-    },
+const props = defineProps({
+  /** Modal name for $modal.show(name, params); use one per dialog (#722). */
+  name: { type: String, default: 'dialog' },
+  width: { type: [Number, String], default: 400 },
+  clickToClose: { type: Boolean, default: true },
+  transition: { type: String, default: 'vm-transition--modal' },
+  /**
+   * Render title, text and button titles as HTML (default, as before).
+   * Set to false when they can contain user input.
+   */
+  html: { type: Boolean, default: true }
+})
 
-    closed(event) {
-      this.params = {}
-      this.$emit('closed', event)
-    },
+const emit = defineEmits(['before-opened', 'opened', 'before-closed', 'closed'])
 
-    click(buttonIndex, event, source = 'click') {
-      const button = this.buttons[buttonIndex]
-      const handler = button?.handler
+/* The params of $modal.show('dialog', params) */
+const params = ref({})
 
-      if (typeof handler === 'function') {
-        handler(buttonIndex, event, { source })
-      }
-    }
+const contentProp = computed(() => (props.html ? 'innerHTML' : 'textContent'))
+const buttons = computed(() => params.value.buttons || [])
+/* Buttons share the width equally */
+const buttonStyle = computed(() => ({
+  flex: `1 1 ${100 / buttons.value.length}%`
+}))
+
+const beforeOpened = event => {
+  // Raw: params.component is a component definition.
+  params.value = markRaw({ ...event.params })
+  emit('before-opened', event)
+}
+
+// Keep params: a listener may cancel the close.
+const beforeClosed = event => emit('before-closed', event)
+
+const closed = event => {
+  params.value = {}
+  emit('closed', event)
+}
+
+const click = (buttonIndex, event, source = 'click') => {
+  const handler = buttons.value[buttonIndex]?.handler
+
+  if (typeof handler === 'function') {
+    handler(buttonIndex, event, { source })
   }
 }
 </script>
