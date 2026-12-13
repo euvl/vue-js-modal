@@ -1,5 +1,5 @@
 <template>
-  <div id="app">
+  <div class="app">
     <!-- Modals -->
     <demo-error-modal />
     <demo-login-modal />
@@ -17,65 +17,56 @@
       @closed="dialogEvent('closed')"
     />
 
-    <!-- Other -->
+    <header class="topbar">
+      <span class="brand">vue-js-modal</span>
+      <nav class="topbar-links">
+        <a href="https://github.com/euvl/vue-js-modal#readme">Docs</a>
+        <a href="https://github.com/euvl/vue-js-modal">GitHub</a>
+      </nav>
+    </header>
 
-    <pre style="line-height: 1.5">
-    
-    npm install vue-js-modal
+    <main class="page">
+      <h1>Modals for Vue 3</h1>
+      <p class="lede">
+        Open any component in a modal with one call. Drag it, resize it, stack a
+        few.
+      </p>
 
-    import VModal from 'vue-js-modal'
-    app.use(VModal)
-  </pre>
+      <section class="hero">
+        <div class="card card-dark install">
+          <div class="card-head">
+            <span class="card-title">Install</span>
+            <span class="status"><i class="dot" /> v{{ version }}</span>
+          </div>
+          <p class="install-title">Add it to any Vue 3 app</p>
+          <pre
+            class="code"
+          ><span class="muted">$</span> npm install vue-js-modal
 
-    <div style="margin-top: 20px; margin-bottom: 15px">
-      <button class="btn" @click="$modal.show('example-resizable')">
-        Resizable
-      </button>
-      <button class="btn" @click="$modal.show('example-adaptive')">
-        Adaptive
-      </button>
-      <button class="btn" @click="$modal.show('example-draggable')">
-        Draggable
-      </button>
-      <br />
-      <button class="btn green" @click="$modal.show('dog-profile')">
-        Demo: Dog Profile photo
-      </button>
-      <button class="btn green" @click="$modal.show('error-modal')">
-        Demo: Error handling
-      </button>
-      <button class="btn green" @click="$modal.show('demo-login')">
-        Demo: Login
-      </button>
-      <button class="btn green" @click="$modal.show('size-modal')">
-        Demo: Width: 60%, Height: auto
-      </button>
-      <button
-        :class="canBeShown ? 'btn green' : 'btn red'"
-        @click="conditionalShow"
-      >
-        Can
-        <b v-if="!canBeShown">NOT</b> be shown
-      </button>
+<span class="kw">import</span> VModal <span class="kw">from</span> <span class="str">'vue-js-modal'</span>
+app.use(VModal)</pre>
+          <div class="install-foot">
+            <span>MIT</span>
+            <span>SSR safe</span>
+            <span>Typed</span>
+          </div>
+        </div>
+      </section>
 
-      <br />
-
-      <button class="btn" @click="showBasicDialog">Dialog: basic</button>
-
-      <button class="btn" @click="showTitleDialog">Dialog: title</button>
-
-      <button class="btn" @click="showButtonsDialog">Dialog: buttons</button>
-      <br />
-      <button class="btn" @click="showDynamicRuntimeModal">
-        Dynamic: Runtime Modal
-      </button>
-      <button class="btn" @click="showDynamicComponentModal">
-        Dynamic: Component Modal
-      </button>
-      <button class="btn" @click="showDynamicComponentModalWithModalParams">
-        Dynamic: Component Modal with modal params
-      </button>
-    </div>
+      <section v-for="group in groups" :key="group.label" class="group">
+        <h2 class="group-label">{{ group.label }}</h2>
+        <button
+          v-for="example in group.examples"
+          :key="example.title"
+          type="button"
+          class="row"
+          @click="example.open()"
+        >
+          <span class="row-title">{{ example.title }}</span>
+          <span class="row-note">{{ example.note }}</span>
+        </button>
+      </section>
+    </main>
   </div>
 </template>
 
@@ -92,6 +83,10 @@ import DemoCustomComponent from './components/Modal_CustomComponent.vue'
 import DemoDynamicInline from './components/Dynamic_Inline.vue'
 import DemoDynamicNamed from './components/Dynamic_Named.vue'
 
+/* global __VERSION__ */
+
+const example = (title, note, open) => ({ title, note, open })
+
 export default {
   name: 'App',
   components: {
@@ -106,13 +101,97 @@ export default {
   },
   data() {
     return {
-      canBeShown: false
+      canBeShown: false,
+      version: __VERSION__
+    }
+  },
+  computed: {
+    groups() {
+      const show = name => () => this.$modal.show(name)
+
+      return [
+        {
+          label: 'Basics',
+          examples: [
+            example(
+              'Resizable',
+              'Drag any edge or corner',
+              show('example-resizable')
+            ),
+            example('Adaptive', 'Fits small screens', show('example-adaptive')),
+            example(
+              'Draggable',
+              'Drag it by the body',
+              show('example-draggable')
+            )
+          ]
+        },
+        {
+          label: 'Demos',
+          examples: [
+            example(
+              'Dog profile photo',
+              'top-right slot, scale transition',
+              show('dog-profile')
+            ),
+            example(
+              'Error handling',
+              'before-close cancels while bugs remain',
+              show('error-modal')
+            ),
+            example(
+              'Login',
+              'Custom layout and transition',
+              show('demo-login')
+            ),
+            example(
+              'Width 60%, height auto',
+              'Grows with its content',
+              show('size-modal')
+            ),
+            example(
+              this.canBeShown ? 'Can be shown' : 'Cannot be shown',
+              'before-open cancels every other 5s',
+              () => this.conditionalShow()
+            )
+          ]
+        },
+        {
+          label: 'Dialogs',
+          examples: [
+            example('Basic', 'Text with HTML', () => this.showBasicDialog()),
+            example('With a title', 'Title and text', () =>
+              this.showTitleDialog()
+            ),
+            example('With buttons', 'Three actions', () =>
+              this.showButtonsDialog()
+            )
+          ]
+        },
+        {
+          label: 'Dynamic',
+          examples: [
+            example('Runtime modal', 'Props and auto height', () =>
+              this.showDynamicRuntimeModal()
+            ),
+            example('Component modal', 'Imported single-file component', () =>
+              this.showDynamicComponentModal()
+            ),
+            example('Six named modals', 'Close by name, by event or all', () =>
+              this.showDynamicComponentModalWithModalParams()
+            )
+          ]
+        }
+      ]
     }
   },
   created() {
-    setInterval(() => {
+    this.conditionalTimer = setInterval(() => {
       this.canBeShown = !this.canBeShown
     }, 5000)
+  },
+  beforeUnmount() {
+    clearInterval(this.conditionalTimer)
   },
   methods: {
     conditionalShow() {
@@ -149,13 +228,15 @@ export default {
             title: 'Like',
             default: true,
             handler: () => {
-              alert('Like action')
+              console.log('Like action')
+              this.$modal.hide('dialog')
             }
           },
           {
             title: 'Repost',
             handler: () => {
-              alert('Repost action')
+              console.log('Repost action')
+              this.$modal.hide('dialog')
             }
           }
         ]
@@ -177,18 +258,24 @@ export default {
     },
 
     showDynamicComponentModalWithModalParams() {
-      let counter = 0
+      const total = 6
+      let shown = 0
 
       const interval = setInterval(() => {
-        if (counter === 5) {
+        shown++
+
+        const name = `dynamic-${Date.now()}-${shown}`
+        const title = `Modal ${shown} of ${total}`
+
+        this.$modal.show(
+          DemoDynamicNamed,
+          { name, title },
+          { name, height: 'auto' }
+        )
+
+        if (shown === total) {
           clearInterval(interval)
-        } else {
-          counter++
         }
-
-        const name = `dynamic-modal-${Math.random()}`
-
-        this.$modal.show(DemoDynamicNamed, { name }, { name, height: 'auto' })
       }, 300)
     },
 
@@ -199,121 +286,326 @@ export default {
 }
 </script>
 
-<style lang="scss">
-@use 'sass:color';
+<style>
+:root {
+  --bg: #fafaf9;
+  --fg: #0b0b0c;
+  --muted: #7a7a82;
+  --faint: #a1a1a8;
+  --card: #ffffff;
+  --dark: #111113;
+  --dark-fg: #f5f5f6;
+  --green: #30a46c;
+  --red: #e5484d;
+  --ring: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --lift:
+    0 10px 28px -8px rgba(0, 0, 0, 0.38), 0 2px 6px -2px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --radius: 18px;
+  --font: 'Inter Variable', -apple-system, system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+}
 
-*:not(pre) {
-  font-family: 'Montserrat';
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-
-  padding: 100px 50px;
-  padding-bottom: 0;
-
-  width: 100%;
   min-height: 100vh;
-
-  background: #fc00aa;
-  background: -webkit-linear-gradient(to right, #fc00aa, #00dbde);
-  background: linear-gradient(315deg, #fc00aa, #00dbde);
-
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   cursor: default;
 }
 
-pre {
-  color: #595959;
-  background-color: #f3f3f3;
-  border: 1px solid #eee;
-}
-
-#app {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: #6b7c93;
-
-  background: #f6f9fc;
-  padding: 20px;
-  border-radius: 3px;
-
-  box-shadow:
-    0 4px 36px rgba(50, 50, 93, 0.11),
-    0 1px 33px rgba(0, 0, 0, 0.08);
-}
-
-h1,
-h2 {
-  font-weight: normal;
-
-  a {
-    font-size: 12px;
-  }
+button {
+  font: inherit;
+  color: inherit;
 }
 
 a {
   color: inherit;
 }
 
-button.btn {
-  outline: none;
-  background: white;
-  border: 0;
-  padding: 10px 18px;
-  cursor: pointer;
-  border-radius: 3px;
+/* Layout */
 
-  color: white;
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: linear-gradient(var(--bg) 60%, transparent);
+}
 
-  box-shadow: 0 4px 8px rgba(#20a0ff, 0.3);
-  background: #4db3ff;
+.brand {
+  font-size: 13px;
+  font-weight: 550;
+}
 
+.topbar-links {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+}
+
+.topbar-links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.topbar-links a:hover {
+  color: var(--fg);
+}
+
+.page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
   font-weight: 600;
+  letter-spacing: -0.7px;
+  line-height: 1.5;
+}
 
-  border-radius: 3px;
+.lede {
+  margin: 2px 0 28px;
+  color: var(--muted);
+}
 
-  min-width: 90px;
+/* Cards */
 
-  margin-bottom: 8px;
-  margin-top: 8px;
-  margin-right: 8px;
+.card {
+  background: var(--card);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--ring);
+  padding: 14px;
+  text-align: left;
+}
 
-  &:hover {
-    background: #20a0ff;
-  }
+.card-dark {
+  background: var(--dark);
+  color: var(--dark-fg);
+  box-shadow: var(--lift);
+  padding: 16px;
+}
 
-  &.green {
-    box-shadow: 0 4px 8px rgba(#50c9ba, 0.3);
-    background: #50c9ba;
+.install {
+  display: flex;
+  flex-direction: column;
+}
 
-    &:hover {
-      background: color.mix(#50c9ba, black, 95%);
-    }
-  }
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 
-  &.red {
-    box-shadow: 0 4px 8px rgba(#f21368, 0.3);
-    background: #f21368;
+.card-title {
+  font-weight: 500;
+}
 
-    &:hover {
-      background: color.mix(#f21368, black, 95%);
-    }
-  }
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.install-title {
+  margin: 28px 0 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+
+.install-foot {
+  display: flex;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.code {
+  margin: 10px 0 16px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  color: var(--dark-fg);
+}
+
+.code .muted {
+  color: var(--faint);
+}
+
+.code .kw {
+  color: #c2a6ff;
+}
+
+.code .str {
+  color: #8fe3b0;
+}
+
+.group-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+
+/* Example rows */
+
+.group {
+  margin-top: 28px;
+}
+
+.group-label {
+  margin: 0 0 6px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover,
+.row:focus-visible {
+  background: rgba(0, 0, 0, 0.035);
+  outline: none;
+}
+
+.row-title {
+  font-size: 13.5px;
+}
+
+.row-note {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Modals, in the same style */
+
+.vm--overlay {
+  background: rgba(11, 11, 12, 0.28);
+}
+
+.vm--modal {
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 24px 60px -12px rgba(0, 0, 0, 0.3);
 }
 
 .example-modal-content {
-  //  height: 100%;
-  box-sizing: border-box;
-  padding: 10px;
-  font-size: 13px;
-  line-height: 1.5;
+  padding: 20px 22px;
+  font-size: 13.5px;
+  line-height: 1.6;
   overflow: auto;
 }
 
-@media (max-width: 600px) {
-  body {
-    padding: 10px;
+.example-modal-content h1,
+.example-modal-content h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+
+.btn {
+  height: 32px;
+  margin: 4px 6px 0 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dark);
+  color: var(--dark-fg);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vue-dialog {
+  font-family: var(--font);
+  color: var(--fg);
+}
+
+.vue-dialog .dialog-content {
+  padding: 18px 20px;
+}
+
+.vue-dialog .dialog-c-title {
+  font-size: 15px;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+
+.vue-dialog .dialog-c-text {
+  color: var(--muted);
+}
+
+.vue-dialog .vue-dialog-buttons {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.vue-dialog .vue-dialog-button {
+  height: 44px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.vue-dialog .vue-dialog-button:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.vue-dialog .vue-dialog-button:not(:first-of-type) {
+  border-left: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* Small screens */
+
+@media (max-width: 720px) {
+  .row-note {
+    display: none;
   }
 }
 </style>

@@ -9,17 +9,19 @@
     @before-close="beforeClose"
   >
     <div class="error-modal-content">
-      <div class="bugs-label">bugs: {{ bugCount }}</div>
-      <button @click="createBug">Create a bug</button>
-      <button @click="fixBug">Fix a bug</button>
-
-      <div style="padding: 10px">
-        You will be able to close the window only if you have fixed all the bugs
-        :)
+      <span class="error-label">Open bugs</span>
+      <div class="bugs-count">{{ bugCount }}</div>
+      <p class="error-note">
+        This modal closes only when every bug is fixed: its
+        <code>before-close</code> handler cancels until then.
+      </p>
+      <div class="error-actions">
+        <button class="btn btn-light" @click="createBug">Create a bug</button>
+        <button class="btn" @click="fixBug">Fix a bug</button>
       </div>
-      <sub :style="{ opacity: hasBugs ? 1 : 0 }">
-        {{ bugCount }} bugs to fix
-      </sub>
+      <p class="error-warning" :style="{ opacity: hasBugs ? 1 : 0 }">
+        {{ bugCount }} {{ bugCount === 1 ? 'bug' : 'bugs' }} left to fix
+      </p>
     </div>
   </modal>
 </template>
@@ -68,28 +70,55 @@ export default {
   }
 
   &.has-bugs {
-    box-shadow: 0 24px 80px -2px rgba(255, 0, 0, 0.4) !important;
+    box-shadow:
+      0 0 0 1px rgba(229, 72, 77, 0.5),
+      0 24px 60px -12px rgba(229, 72, 77, 0.45) !important;
   }
 }
 
 .error-modal-content {
-  padding: 10px;
-  text-align: center;
+  padding: 22px 22px 16px;
 
-  .bugs-label {
-    text-transform: uppercase;
-    font-size: 60px;
-    font-weight: 300;
-    letter-spacing: 2px;
-    padding: 40px;
+  .error-label {
+    color: #7a7a82;
+    font-size: 12px;
   }
 
-  button {
-    width: 180px;
+  .bugs-count {
+    font-size: 48px;
+    font-weight: 600;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
   }
 
-  sub {
-    color: #ec625f;
+  .error-note {
+    margin: 6px 0 14px;
+    color: #7a7a82;
+    font-size: 13px;
+  }
+
+  code {
+    font-size: 12px;
+  }
+
+  .error-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn {
+    margin: 0;
+  }
+
+  .btn-light {
+    background: rgba(0, 0, 0, 0.05);
+    color: #0b0b0c;
+  }
+
+  .error-warning {
+    margin: 10px 0 0;
+    color: #e5484d;
+    font-size: 12px;
     transition: opacity 0.25s;
   }
 }

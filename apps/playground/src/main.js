@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter'
 import { createApp } from 'vue'
 import VueJsModal from 'vue-js-modal'
 import App from './App.vue'
