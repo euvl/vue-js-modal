@@ -3,6 +3,7 @@
     <modal
       v-for="modal in modals"
       :key="modal.id"
+      :ref="modal.id"
       v-bind="modal.modalAttrs"
       v-on="modal.modalListeners"
       @closed="remove(modal.id)"
@@ -63,6 +64,12 @@ export default {
 
       this.$nextTick(() => {
         this.$modal.show(name)
+
+        // before-open can cancel the opening; then @closed never fires.
+        const [instance] = this.$refs[id] || []
+        if (instance && !instance.isOpen) {
+          this.remove(id)
+        }
       })
     },
     remove(id) {

@@ -37,6 +37,29 @@ describe('FocusTrap', () => {
     expect(trap.elements.map(e => e.id)).toEqual(['first', 'middle', 'last'])
   })
 
+  it('skips hidden inputs, tabindex=-1 and [hidden] content at the edges', () => {
+    root.innerHTML = `
+      <input type="hidden" />
+      <button id="first">first</button>
+      <button id="last">last</button>
+      <button tabindex="-1">skip</button>
+      <input type="hidden" />
+      <div hidden><button>hidden</button></div>
+    `
+    const trap = new FocusTrap()
+    trap.enable(root)
+    expect(document.activeElement.id).toBe('first')
+
+    const last = root.querySelector('#last')
+    last.focus()
+    expect(tab(last).defaultPrevented).toBe(true)
+    expect(document.activeElement.id).toBe('first')
+
+    expect(tab(document.activeElement, true).defaultPrevented).toBe(true)
+    expect(document.activeElement.id).toBe('last')
+    trap.disable()
+  })
+
   it('wraps Tab from the last element to the first', () => {
     const trap = new FocusTrap()
     trap.enable(root)

@@ -21,14 +21,22 @@ export const resolveSize = (size, viewportDimension) =>
 const fitAdaptive = (value, viewportDimension, min, max) =>
   inRange(min, Math.max(min, Math.min(viewportDimension, max)), value)
 
-/** Pixel width of the modal. */
+/**
+ * Pixel width of the modal. For width "auto" this is the measured
+ * (rendered) width.
+ */
 export const modalWidth = ({
   width,
+  renderedWidth = 0,
   viewport,
   adaptive,
   minWidth,
   maxWidth
 }) => {
+  if (width.type === 'auto') {
+    return renderedWidth
+  }
+
   const value = resolveSize(width, viewport.width)
 
   return adaptive
@@ -60,18 +68,15 @@ export const modalHeight = ({
 }
 
 /**
- * CSS height for height "auto": capped at the viewport when adaptive and the
- * content is taller than it, otherwise "auto".
+ * CSS max-height for height "auto": the viewport (or minHeight, if larger)
+ * when adaptive, otherwise none.
+ *
+ * A max-height rather than a fixed height keeps the element content-sized,
+ * so it shrinks again when the content does and the measured size never
+ * feeds back into the cap.
  */
-export const autoHeightCss = ({
-  renderedHeight,
-  viewport,
-  adaptive,
-  minHeight
-}) =>
-  adaptive && renderedHeight >= viewport.height
-    ? Math.max(minHeight, viewport.height) + 'px'
-    : 'auto'
+export const autoMaxHeight = ({ viewport, adaptive, minHeight }) =>
+  adaptive ? Math.max(minHeight, viewport.height) + 'px' : undefined
 
 /** Free space the modal can move in. Never negative. */
 const freeSpace = (viewport, width, height) => ({
@@ -80,14 +85,15 @@ const freeSpace = (viewport, width, height) => ({
 })
 
 /**
- * Top-left corner of the modal in px (integers). `top` is undefined for an
- * auto-height modal that has not been measured yet.
+ * Top-left corner of the modal in px (integers). `left` / `top` are
+ * undefined for an auto-width / auto-height modal not measured yet.
  */
 export const modalPosition = ({
   viewport,
   width,
   height,
   isAutoHeight,
+  isAutoWidth = false,
   shift,
   pivot
 }) => {
@@ -96,10 +102,14 @@ export const modalPosition = ({
   const left = shift.left + pivot.x * max.left
   const top = shift.top + pivot.y * max.top
 
+  // Math.floor, not parseInt: parseInt(5e-7) is 5 (it parses the string).
   return {
-    left: parseInt(inRange(0, max.left, left)),
+    left:
+      !width && isAutoWidth
+        ? undefined
+        : Math.floor(inRange(0, max.left, left)),
     top:
-      !height && isAutoHeight ? undefined : parseInt(inRange(0, max.top, top))
+      !height && isAutoHeight ? undefined : Math.floor(inRange(0, max.top, top))
   }
 }
 
@@ -140,10 +150,19 @@ const isHandle = handle => Object.values(Handle).includes(handle)
 
 /**
  * Shift that keeps the edges opposite to the dragged handle fixed while the
- * modal grows by `growth` ({ width, height }). A centred modal grows on both
- * sides, so it moves by half the growth toward the dragged edge.
+ * modal grows by `growth` ({ width, height }).
+ *
+ * The left edge sits at shift + pivot * (viewport - width), so growing by d
+ * moves it by -pivot * d. Keeping it fixed needs +pivot * d; keeping the
+ * right edge fixed needs -(1 - pivot) * d. A centred modal (pivot 0.5)
+ * moves by half the growth.
  */
-export const resizeShift = ({ handle, growth, shift }) => {
+export const resizeShift = ({
+  handle,
+  growth,
+  shift,
+  pivot = { x: 0.5, y: 0.5 }
+}) => {
   if (!isHandle(handle)) {
     console.error('Could not find resize direction')
     return shift
@@ -151,10 +170,10 @@ export const resizeShift = ({ handle, growth, shift }) => {
 
   let { left, top } = shift
 
-  if (growsRight.includes(handle)) left += 0.5 * growth.width
-  if (growsLeft.includes(handle)) left -= 0.5 * growth.width
-  if (growsDown.includes(handle)) top += 0.5 * growth.height
-  if (growsUp.includes(handle)) top -= 0.5 * growth.height
+  if (growsRight.includes(handle)) left += pivot.x * growth.width
+  if (growsLeft.includes(handle)) left -= (1 - pivot.x) * growth.width
+  if (growsDown.includes(handle)) top += pivot.y * growth.height
+  if (growsUp.includes(handle)) top -= (1 - pivot.y) * growth.height
 
   return { left, top }
 }

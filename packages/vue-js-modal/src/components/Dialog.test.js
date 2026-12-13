@@ -124,6 +124,28 @@ describe('Dialog', () => {
     expect(wrapper.vm.params).toEqual({})
   })
 
+  it('keeps its content when before-closed cancels the close', async () => {
+    mountDialog()
+    wrapper.vm.$on('before-closed', event => event.cancel())
+    await showDialog({ title: 'Still here', buttons: [{ title: 'OK' }] })
+
+    localVue.prototype.$modal.hide('dialog')
+    await settle()
+
+    expect(wrapper.find('.vue-dialog-content-title').text()).toBe('Still here')
+    expect(wrapper.findAll('.vue-dialog-buttons button')).toHaveLength(1)
+  })
+
+  it('keeps its content while the close transition runs', async () => {
+    mountDialog()
+    await showDialog({ title: 'Fading' })
+
+    localVue.prototype.$modal.hide('dialog')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.vue-dialog-content-title').text()).toBe('Fading')
+  })
+
   it('passes clickToClose and transition through', () => {
     mountDialog({ clickToClose: false, transition: 'fade' })
     const modal = wrapper.findComponent({ name: 'VueJsModal' })

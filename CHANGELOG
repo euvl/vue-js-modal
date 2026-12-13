@@ -12,6 +12,19 @@ v 2.0.2
 * Fix: string `styles` with colons in values (URLs); "1x5px" no longer parses as 1px; "0px" validates like 0
 * Fix: `version` export contains the package version instead of "__VERSION__"
 * Fix: dragging a modal no longer selects page text
+* Fix: showing and hiding a modal in the same tick no longer leaves it on screen and impossible to close
+* Fix: one Escape press closes one modal, whichever order the stacked modals were mounted in
+* Fix: a dynamic modal whose `before-open` is cancelled is removed instead of lingering
+* Fix: cancelling `before-closed` on `<v-dialog>` no longer empties the dialog
+* Fix: with `centerResize: false`, resizing keeps the opposite edge fixed for any `shiftX`/`shiftY`, not only 0.5
+* Fix: positions use Math.floor instead of parseInt, which read tiny floats like 5e-7 as 5px (#725)
+* Fix: taps on buttons and links inside a draggable modal work on touch devices, and the page no longer scrolls while dragging (#808)
+* Fix: `height: "auto"` with `adaptive` shrinks again after the content does, and no longer flickers when the modal has padding
+* Fix: `width: "auto"` sizes the modal to its content instead of rendering it 0px wide
+* Fix: changing `width`/`height` props after mount resizes the modal
+* Fix: the focus trap skips hidden inputs, `tabindex="-1"` and `[hidden]` content
+* Types: declare the `Modal`, `Dialog` and `version` named exports
+* Package: `src/` is no longer published (it depends on an internal workspace package); import from the package root or `dist/`
 * Fix: server rendering no longer crashes with `document is not defined` when `<v-dialog>` or `$modal` is used during render
 * Fix: dynamic modal arguments keep the 2.0.1 order `show(component, props, modalProps, events)`. Slots (#734, unreleased) are the 5th argument instead of the 3rd
 * Fix: Plugin.install no longer calls `new` on the PluginCore factory

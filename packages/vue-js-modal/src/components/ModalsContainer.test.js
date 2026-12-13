@@ -1,5 +1,5 @@
 /**
- * Dynamic modals: $modal.show(Component, props, slots, modalProps, events)
+ * Dynamic modals: $modal.show(Component, props, modalProps, events, slots)
  * renders through the ModalsContainer that the plugin mounts into <body>.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -134,6 +134,25 @@ describe('dynamic modals', () => {
 
     expect(containerModals()).toHaveLength(1)
     expect(document.querySelector('.content')).not.toBeNull()
+  })
+
+  it('removes a modal whose before-open was cancelled', async () => {
+    root.$modal.show(Content, {}, {}, { 'before-open': e => e.cancel() })
+    await settle()
+
+    expect(containerModals()).toHaveLength(0)
+    expect(document.querySelector('#modals-container .vm--container')).toBe(
+      null
+    )
+  })
+
+  it('removes a modal hidden in the same tick it was shown', async () => {
+    root.$modal.show(Content, {}, { name: 'quick' })
+    await root.$nextTick()
+    root.$modal.hide('quick')
+    await settle()
+
+    expect(containerModals()).toHaveLength(0)
   })
 
   it('hideAll() removes every dynamic modal', async () => {

@@ -20,8 +20,17 @@ const querySelectorAll = (element, selector) => {
   return [...(element.querySelectorAll(selector) || [])]
 }
 
+/** Matches the selector but can't take focus by Tab. */
+const isSkipped = element =>
+  element.tabIndex < 0 ||
+  element.disabled === true ||
+  (element.tagName === 'INPUT' && element.type === 'hidden') ||
+  element.closest('[hidden]') !== null
+
 const queryFocusableElements = element => {
-  return querySelectorAll(element, FOCUSABLE_ELEMENTS_QUERY)
+  return querySelectorAll(element, FOCUSABLE_ELEMENTS_QUERY).filter(
+    el => !isSkipped(el)
+  )
 }
 
 const isFocused = element => {

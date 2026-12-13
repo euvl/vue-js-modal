@@ -13,7 +13,7 @@
     @before-open="beforeOpened"
     @before-close="beforeClosed"
     @opened="$emit('opened', $event)"
-    @closed="$emit('closed', $event)"
+    @closed="closed"
   >
     <div class="vue-dialog-content">
       <div
@@ -92,17 +92,18 @@ export default {
   },
   methods: {
     beforeOpened(event) {
-      // window.addEventListener('keyup', this.onKeyUp)
-
       this.params = event.params || {}
       this.$emit('before-opened', event)
     },
 
     beforeClosed(event) {
-      // window.removeEventListener('keyup', this.onKeyUp)
-
-      this.params = {}
+      // Keep params: a listener may cancel the close.
       this.$emit('before-closed', event)
+    },
+
+    closed(event) {
+      this.params = {}
+      this.$emit('closed', event)
     },
 
     click(buttonIndex, event, source = 'click') {

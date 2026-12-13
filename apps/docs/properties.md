@@ -145,7 +145,7 @@ Vue.js does not allow merging string css definition with an object/array style d
 
 Width in pixels or percents (50, "50px", "50%").
 
-Supported string values are `<number>%` and `<number>px`
+Supported string values are `<number>%`, `<number>px` and `auto` (sized to the content; not resizable)
 
 ::: warning Note
 This is not CSS size value, it does not support `em`, `pem`, etc. Plugin requires pixels to recalculate position and size for draggable, resaziable modal.

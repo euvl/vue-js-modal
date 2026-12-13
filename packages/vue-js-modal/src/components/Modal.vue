@@ -37,7 +37,7 @@
       >
         <slot />
         <resizer
-          v-if="resizable && !isAutoHeight"
+          v-if="resizable && !isAutoHeight && !isAutoWidth"
           :min-width="minWidth"
           :min-height="minHeight"
           :max-width="maxWidth"
@@ -72,13 +72,15 @@ import {
   modalWidth,
   modalHeight,
   modalPosition,
-  autoHeightCss,
+  autoMaxHeight,
   clampShift,
   resizeShift
 } from '@vue-js-modal/core'
 
 const defaultTransition = 'vm-transition--default'
 const DRAGGING_CLASS = 'vm--dragging'
+/** keyup events that already closed (or were swallowed by) a modal */
+const handledEscapes = new WeakSet()
 
 const TransitionState = {
   Enter: 'enter',
@@ -230,7 +232,8 @@ export default {
         widthType: 'px',
         height: 0,
         heightType: 'px',
-        renderedHeight: 0
+        renderedHeight: 0,
+        renderedWidth: 0
       },
 
       viewportHeight: 0,
@@ -268,7 +271,17 @@ export default {
       if (entries.length > 0) {
         const [entry] = entries
 
-        this.modal.renderedHeight = entry.contentRect.height
+        // Border box: .vm--modal is box-sizing: border-box, and positioning
+        // needs the full size. contentRect would leave out padding.
+        const [box] = entry.borderBoxSize || []
+        const element = entry.target
+
+        this.modal.renderedHeight = box
+          ? box.blockSize
+          : element.offsetHeight || entry.contentRect.height
+        this.modal.renderedWidth = box
+          ? box.inlineSize
+          : element.offsetWidth || entry.contentRect.width
       }
     })
 
@@ -316,6 +329,9 @@ export default {
     isAutoHeight() {
       return this.modal.heightType === 'auto'
     },
+    isAutoWidth() {
+      return this.modal.widthType === 'auto'
+    },
     viewport() {
       return { width: this.viewportWidth, height: this.viewportHeight }
     },
@@ -337,6 +353,7 @@ export default {
         width: this.trueModalWidth,
         height: this.trueModalHeight,
         isAutoHeight: this.isAutoHeight,
+        isAutoWidth: this.isAutoWidth,
         shift: this.shift,
         pivot: this.pivot
       })
@@ -347,6 +364,7 @@ export default {
     trueModalWidth() {
       return modalWidth({
         width: { value: this.modal.width, type: this.modal.widthType },
+        renderedWidth: this.modal.renderedWidth,
         viewport: this.viewport,
         adaptive: this.adaptive,
         minWidth: this.minWidth,
@@ -368,11 +386,10 @@ export default {
       })
     },
     /**
-     * CSS height in "auto" mode, capped at the window when adaptive
+     * CSS max-height in "auto" mode: the window when adaptive
      */
-    autoHeight() {
-      return autoHeightCss({
-        renderedHeight: this.modal.renderedHeight,
+    autoMaxHeight() {
+      return autoMaxHeight({
         viewport: this.viewport,
         adaptive: this.adaptive,
         minHeight: this.minHeight
@@ -409,11 +426,14 @@ export default {
             this.position.top === undefined
               ? undefined
               : this.position.top + 'px',
-          left: this.position.left + 'px',
-          width: this.trueModalWidth + 'px',
-          height: this.isAutoHeight
-            ? this.autoHeight
-            : this.trueModalHeight + 'px'
+          left:
+            this.position.left === undefined
+              ? undefined
+              : this.position.left + 'px',
+          // .vm--modal is a relative block: plain "auto" would stretch it.
+          width: this.isAutoWidth ? 'fit-content' : this.trueModalWidth + 'px',
+          height: this.isAutoHeight ? 'auto' : this.trueModalHeight + 'px',
+          maxHeight: this.isAutoHeight ? this.autoMaxHeight : undefined
         }
       ]
     },
@@ -428,6 +448,14 @@ export default {
   },
 
   watch: {
+    // Prop changes after mount resize the modal (setInitialSize only ran in
+    // created and, with reset, on open).
+    width() {
+      this.setInitialSize()
+    },
+    height() {
+      this.setInitialSize()
+    },
     isComponentReadyToBeDestroyed(isReady) {
       if (isReady) {
         this.visible = false
@@ -550,7 +578,15 @@ export default {
     onEscapeKeyUp(event) {
       const isEscape = event.key === 'Escape' || event.which === 27
 
-      if (isEscape && this.clickToClose && isTopModal(this)) {
+      // Every modal listens on window. Once the top one has closed, the
+      // next listener for this same event would see itself on top.
+      if (!isEscape || handledEscapes.has(event) || !isTopModal(this)) {
+        return
+      }
+
+      handledEscapes.add(event)
+
+      if (this.clickToClose) {
         this.$modal.hide(this.name)
       }
     },
@@ -585,7 +621,8 @@ export default {
         const { left, top } = resizeShift({
           handle: event.direction,
           growth: event.dimGrowth,
-          shift: this.shift
+          shift: this.shift,
+          pivot: this.pivot
         })
 
         this.shiftLeft = left
@@ -645,7 +682,10 @@ export default {
       this.visible = true
       /* Making sure that entering tranition uses "enter" sequance instead of "appear" */
       this.$nextTick(() => {
-        this.startTransitionEnter()
+        // Closed again in the same tick: close() already finished up.
+        if (this.isOpen) {
+          this.startTransitionEnter()
+        }
       })
     },
 
@@ -671,6 +711,22 @@ export default {
       this.isOpen = false
       unlockScroll(this)
       removeOpenModal(this)
+
+      const notRendered =
+        this.modalTransitionState === null ||
+        this.modalTransitionState === TransitionState.Leave
+
+      if (notRendered) {
+        // Closed before the enter transition rendered anything (e.g. show +
+        // hide in one tick): no transition hooks will run, so finish now.
+        this.startTransitionLeave()
+        this.visible = false
+        if (this.focusTrap) {
+          this.restoreFocus()
+        }
+        this.$emit('closed', this.createModalEvent({ state: 'closed' }))
+        return
+      }
 
       this.startTransitionLeave()
     },
@@ -750,7 +806,10 @@ export default {
           document.documentElement.classList.add(DRAGGING_CLASS)
 
           document.addEventListener('mousemove', handleDraggableMousemove)
-          document.addEventListener('touchmove', handleDraggableMousemove)
+          // Not passive, so preventDefault() stops the page from scrolling.
+          document.addEventListener('touchmove', handleDraggableMousemove, {
+            passive: false
+          })
 
           document.addEventListener('mouseup', handleDraggableMouseup)
           document.addEventListener('touchend', handleDraggableMouseup)
@@ -771,11 +830,11 @@ export default {
           event.preventDefault()
         }
 
-        const handleDraggableMouseup = event => {
+        // No preventDefault() here: on touch it would cancel the click, so
+        // buttons and links inside a draggable modal could not be tapped.
+        const handleDraggableMouseup = () => {
           this.ensureShiftInWindowBounds()
           removeDocumentListeners()
-
-          event.preventDefault()
         }
 
         const removeDocumentListeners = () => {
@@ -789,7 +848,9 @@ export default {
         }
 
         dragger.addEventListener('mousedown', handleDraggableMousedown)
-        dragger.addEventListener('touchstart', handleDraggableMousedown)
+        dragger.addEventListener('touchstart', handleDraggableMousedown, {
+          passive: true
+        })
 
         this.removeDraggableListeners = () => {
           removeDocumentListeners()

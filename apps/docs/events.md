@@ -26,6 +26,12 @@ Emits right before modal is destroyed.
 
 ---
 
+#### `@resize`
+
+Emits while the modal is resized with the mouse or touch (`resizable`). `event.size` holds the new `{ width, height }` in pixels.
+
+---
+
 ## Event cancellation
 
 Opening and closing can be canceled by calling `event.cancel()` function in either `before-open` or `before-close` event handlers.

@@ -3,7 +3,7 @@ import {
   resolveSize,
   modalWidth,
   modalHeight,
-  autoHeightCss,
+  autoMaxHeight,
   modalPosition,
   clampShift,
   resizeShift,
@@ -74,15 +74,14 @@ describe('modalWidth / modalHeight', () => {
   })
 })
 
-describe('autoHeightCss', () => {
-  const css = (renderedHeight, adaptive, minHeight = 0) =>
-    autoHeightCss({ renderedHeight, viewport, adaptive, minHeight })
+describe('autoMaxHeight', () => {
+  const css = (adaptive, minHeight = 0) =>
+    autoMaxHeight({ viewport, adaptive, minHeight })
 
-  it('is "auto" unless adaptive content is taller than the viewport', () => {
-    expect(css(900, false)).toBe('auto')
-    expect(css(500, true)).toBe('auto')
-    expect(css(900, true)).toBe('800px')
-    expect(css(900, true, 850)).toBe('850px')
+  it('caps at the viewport (or minHeight) only when adaptive', () => {
+    expect(css(false)).toBeUndefined()
+    expect(css(true)).toBe('800px')
+    expect(css(true, 850)).toBe('850px')
   })
 })
 
@@ -148,6 +147,21 @@ describe('clampShift', () => {
   })
 })
 
+describe('modalPosition rounding', () => {
+  it('floors tiny floats instead of parsing their exponent', () => {
+    // 600 + 5e-7 wide in a 1000 viewport, pivot 0 + shift 5e-7
+    const { left } = modalPosition({
+      viewport,
+      width: 600,
+      height: 300,
+      isAutoHeight: false,
+      shift: { left: 5e-7, top: 0 },
+      pivot: { x: 0, y: 0 }
+    })
+    expect(left).toBe(0)
+  })
+})
+
 describe('resizeShift', () => {
   // Grows a centred 600x300 modal from `handle` by `growth` and returns the
   // edges before and after.
@@ -185,6 +199,43 @@ describe('resizeShift', () => {
       expect(after[edge]).toBe(before[edge])
     }
   })
+
+  it.each([[{ x: 0, y: 0 }], [{ x: 1, y: 1 }], [{ x: 0.2, y: 0.7 }]])(
+    'keeps the opposite edges fixed with pivot %j',
+    pivot => {
+      const at = (w, h, shift) => {
+        const { left, top } = modalPosition({
+          viewport,
+          width: w,
+          height: h,
+          isAutoHeight: false,
+          shift,
+          pivot
+        })
+        return { left, top, right: left + w, bottom: top + h }
+      }
+      // Start away from the window edges so clamping doesn't interfere.
+      const start = { left: 100 - pivot.x * 200, top: 100 - pivot.y * 200 }
+      const cases = [
+        [Handle.Right, 100, 0, ['left', 'top']],
+        [Handle.Left, 100, 0, ['right', 'top']],
+        [Handle.Bottom, 0, 100, ['top', 'left']],
+        [Handle.TopLeft, 100, 100, ['right', 'bottom']]
+      ]
+      for (const [handle, dw, dh, fixed] of cases) {
+        const before = at(600, 300, start)
+        const shift = resizeShift({
+          handle,
+          growth: { width: dw, height: dh },
+          shift: start,
+          pivot
+        })
+        const after = at(600 + dw, 300 + dh, shift)
+        for (const edge of fixed)
+          expect(after[edge], handle + ' ' + edge).toBe(before[edge])
+      }
+    }
+  )
 
   it('leaves the shift alone for an unknown handle', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})

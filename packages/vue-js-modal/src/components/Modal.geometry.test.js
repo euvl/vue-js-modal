@@ -6,7 +6,12 @@
  * behavioural drift. Viewport is 1000x800 unless stated otherwise.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { createModalVue, mountModal, setViewport } from '../__tests__/helpers'
+import {
+  createModalVue,
+  mountModal,
+  setViewport,
+  settle
+} from '../__tests__/helpers'
 
 const localVue = createModalVue()
 let wrapper
@@ -96,12 +101,23 @@ describe('size', () => {
       expect(vm.modalStyle[1].height).toBe('auto')
     })
 
-    it('caps CSS height at the viewport when adaptive and taller than it', () => {
+    it('caps at the viewport with max-height when adaptive, so it can shrink again', () => {
       const vm = geometry({ height: 'auto', adaptive: true })
       vm.modal.renderedHeight = 900
-      expect(vm.autoHeight).toBe('800px')
+      expect(vm.modalStyle[1]).toMatchObject({
+        height: 'auto',
+        maxHeight: '800px'
+      })
       vm.modal.renderedHeight = 500
-      expect(vm.autoHeight).toBe('auto')
+      expect(vm.modalStyle[1]).toMatchObject({
+        height: 'auto',
+        maxHeight: '800px'
+      })
+    })
+
+    it('has no max-height when not adaptive', () => {
+      const vm = geometry({ height: 'auto' })
+      expect(vm.modalStyle[1].maxHeight).toBeUndefined()
     })
 
     it('leaves top undefined until the first measurement', () => {
@@ -113,6 +129,38 @@ describe('size', () => {
       const vm = geometry({ height: 'auto' })
       expect(vm.modalStyle[1].top).not.toBe('undefinedpx')
     })
+  })
+})
+
+describe('size props after mount', () => {
+  it('follows width and height changes', async () => {
+    const vm = geometry({ width: 400, height: 200 })
+    await wrapper.setProps({ width: '50%', height: 'auto' })
+    expect(vm.trueModalWidth).toBe(500)
+    expect(vm.isAutoHeight).toBe(true)
+  })
+})
+
+describe('width: auto', () => {
+  it('sizes to its content and positions by the measured width', () => {
+    const vm = geometry({ width: 'auto' })
+    expect(vm.isAutoWidth).toBe(true)
+    expect(vm.modalStyle[1].width).toBe('fit-content')
+    expect(vm.position.left).toBeUndefined()
+    expect(vm.modalStyle[1].left).toBeUndefined()
+
+    vm.modal.renderedWidth = 400
+    expect(vm.trueModalWidth).toBe(400)
+    expect(vm.position.left).toBe(300)
+    expect(vm.modalStyle[1].left).toBe('300px')
+  })
+
+  it('has no resize handles (like height auto)', async () => {
+    const vm = geometry({ width: 'auto', resizable: true })
+    vm.$modal.show('test')
+    await settle()
+    expect(wrapper.find('.vm--modal').exists()).toBe(true)
+    expect(wrapper.find('.vue-modal-right').exists()).toBe(false)
   })
 })
 

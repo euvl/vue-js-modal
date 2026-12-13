@@ -77,6 +77,23 @@ describe('opening and closing', () => {
     expect(wrapper.vm.visible).toBe(false)
   })
 
+  it('show then hide in the same tick leaves it closed', async () => {
+    const wrapper = await open()
+
+    $modal().show('test')
+    $modal().hide('test')
+    await settle()
+
+    expect(wrapper.vm.isOpen).toBe(false)
+    expect(wrapper.find('.vm--container').exists()).toBe(false)
+    expect(wrapper.emitted('closed')).toHaveLength(1)
+
+    // and it still opens normally afterwards
+    $modal().show('test')
+    await settle()
+    expect(wrapper.find('.vm--modal').exists()).toBe(true)
+  })
+
   it('toggle(name) flips the state', async () => {
     const wrapper = await open()
 
@@ -287,6 +304,22 @@ describe('closing by the user', () => {
     expect(bottom.vm.visible).toBe(false)
   })
 
+  // Listeners run in mount order; the top modal may have mounted first.
+  it('one Escape closes one modal when the top one mounted first', async () => {
+    const top = await open({ name: 'top' })
+    const bottom = await open({ name: 'bottom' })
+    $modal().show('bottom')
+    await settle()
+    $modal().show('top')
+    await settle()
+
+    keyup(window, 27, 'Escape')
+    await settle()
+
+    expect(top.vm.visible).toBe(false)
+    expect(bottom.vm.visible).toBe(true)
+  })
+
   it('a top-most modal with clickToClose=false swallows Escape', async () => {
     const bottom = await open({ name: 'bottom' })
     const top = await open({ name: 'top', clickToClose: false })
@@ -442,6 +475,29 @@ describe('draggable', () => {
     mouse(document, 'mouseup', 150, 130)
     mouse(document, 'mousemove', 400, 400)
     expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([50, 30])
+  })
+
+  it('lets taps through and blocks page scroll while touch-dragging', async () => {
+    const add = vi.spyOn(document, 'addEventListener')
+    const wrapper = await open({ draggable: true })
+    $modal().show('test')
+    await settle()
+
+    const modal = wrapper.find('.vm--modal').element
+    const touch = type => {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      event.touches = event.changedTouches = [{ clientX: 10, clientY: 10 }]
+      return event
+    }
+
+    modal.dispatchEvent(touch('touchstart'))
+    const move = add.mock.calls.find(([type]) => type === 'touchmove')
+    expect(move[2]).toEqual({ passive: false })
+
+    const end = touch('touchend')
+    document.dispatchEvent(end)
+    // preventDefault() on touchend would cancel the tap's click
+    expect(end.defaultPrevented).toBe(false)
   })
 
   it('disables text selection only while dragging', async () => {
