@@ -865,3 +865,73 @@ describe('teleport', () => {
     expect(closed).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('v-model', () => {
+  /** Mounts like <Modal v-model="open">, with the parent's state in props */
+  const withModel = (modelValue, props = {}, options) => {
+    const wrapper = mountModal(
+      modalVue,
+      {
+        name: undefined,
+        modelValue,
+        'onUpdate:modelValue': value => wrapper.setProps({ modelValue: value }),
+        ...props
+      },
+      options
+    )
+    wrappers.push(wrapper)
+    return wrapper
+  }
+  const isShown = wrapper => wrapper.find('.vm--modal').exists()
+
+  it('opens and closes with the bound value, no name needed', async () => {
+    const wrapper = withModel(false)
+    await settle()
+    expect(isShown(wrapper)).toBe(false)
+
+    await wrapper.setProps({ modelValue: true })
+    await settle()
+    expect(isShown(wrapper)).toBe(true)
+
+    await wrapper.setProps({ modelValue: false })
+    await settle()
+    expect(isShown(wrapper)).toBe(false)
+  })
+
+  it('opens on mount when bound to true', async () => {
+    const wrapper = withModel(true)
+    await settle()
+    expect(isShown(wrapper)).toBe(true)
+  })
+
+  it('reports closing by Escape, overlay click or $modal.hide()', async () => {
+    const wrapper = withModel(true, { name: 'named' })
+    await settle()
+
+    keyup(window, 27, 'Escape')
+    await settle()
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([false])
+    expect(wrapper.props('modelValue')).toBe(false)
+
+    $modal().show('named')
+    await settle()
+    expect(wrapper.props('modelValue')).toBe(true)
+
+    await wrapper.find('.vm--overlay').trigger('click')
+    await settle()
+    expect(wrapper.props('modelValue')).toBe(false)
+  })
+
+  it('puts the value back when before-open or before-close cancels', async () => {
+    const wrapper = withModel(
+      false,
+      {},
+      { listeners: { 'before-open': event => event.cancel() } }
+    )
+    await wrapper.setProps({ modelValue: true })
+    await settle()
+
+    expect(isShown(wrapper)).toBe(false)
+    expect(wrapper.props('modelValue')).toBe(false)
+  })
+})

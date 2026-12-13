@@ -27,6 +27,12 @@ Requires Vue 3.5+. For Vue 2, use `vue-js-modal@2` ([2.x branch](https://github.
 ## Usage
 
 ```html
+<modal v-model="open">Hello!</modal>
+```
+
+Or give it a name and open it from anywhere:
+
+```html
 <modal name="hello">Hello!</modal>
 ```
 

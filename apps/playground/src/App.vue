@@ -10,6 +10,13 @@
     <demo-resizable-modal />
     <demo-draggable-modal />
 
+    <modal v-model="modelOpen" :width="320" height="auto">
+      <div class="model-demo">
+        <p>Opened with <code>v-model</code>, no name needed.</p>
+        <button class="btn" @click="modelOpen = false">Close</button>
+      </div>
+    </modal>
+
     <v-dialog
       @before-opened="dialogEvent('before-open')"
       @before-closed="dialogEvent('before-close')"
@@ -101,6 +108,7 @@ export default {
   },
   data() {
     return {
+      modelOpen: false,
       canBeShown: false,
       version: __VERSION__
     }
@@ -119,6 +127,9 @@ export default {
               show('example-resizable')
             ),
             example('Adaptive', 'Fits small screens', show('example-adaptive')),
+            example('v-model', 'Bound to a boolean', () => {
+              this.modelOpen = true
+            }),
             example(
               'Draggable',
               'Drag it by the body',
@@ -607,5 +618,12 @@ h1 {
   .row-note {
     display: none;
   }
+}
+.model-demo {
+  padding: 24px;
+}
+
+.model-demo p {
+  margin: 0 0 16px;
 }
 </style>

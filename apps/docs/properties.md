@@ -6,9 +6,19 @@ sidebarDepth: 2
 
 ## Properties
 
-#### `name: String` **required**
+#### `name: String`
 
-Name of the modal, it is required property.
+Name to open and close the modal by, with `$modal.show(name)` and `$modal.hide(name)`. Optional when you use `v-model`.
+
+---
+
+#### `v-model` (`modelValue: Boolean`)
+
+Whether the modal is open. Closing it by Escape, an overlay click or `$modal.hide()` sets it back to `false`, and a cancelled `before-open` / `before-close` puts it back.
+
+```html
+<modal v-model="open">Hello!</modal>
+```
 
 ---
 

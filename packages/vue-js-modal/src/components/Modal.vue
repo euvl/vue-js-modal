@@ -121,7 +121,10 @@ import { useDraggable } from '../composables/useDraggable'
 defineOptions({ name: 'VueJsModal', inheritAttrs: false })
 
 const props = defineProps({
-  name: { type: String, required: true },
+  /** Opens/closes it with $modal.show(name) / $modal.hide(name) */
+  name: { type: String, default: undefined },
+  /** v-model: whether the modal is open */
+  modelValue: { type: Boolean, default: undefined },
   /**
    * Where the modal renders: a CSS selector (default "body"), so parents
    * with transform, filter or overflow do not clip or misplace it. false
@@ -167,6 +170,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
+  'update:modelValue',
   'before-open',
   'opened',
   'before-close',
@@ -414,16 +418,24 @@ const close = params => {
 }
 
 const toggle = (opening, params) => {
-  if (isOpen.value === opening) {
-    return
+  if (isOpen.value !== opening) {
+    if (opening) {
+      open(params)
+    } else {
+      close(params)
+    }
   }
 
-  if (opening) {
-    open(params)
-  } else {
-    close(params)
+  // Keeps v-model in step, including when before-open/close cancelled
+  if (props.modelValue !== undefined && props.modelValue !== isOpen.value) {
+    emit('update:modelValue', isOpen.value)
   }
 }
+
+watch(
+  () => props.modelValue,
+  value => value !== undefined && toggle(value)
+)
 
 /* Closed once both leave transitions are done and nothing re-opened it */
 const isClosed = computed(
@@ -560,16 +572,19 @@ const handle = {
   }
 }
 
+const register = name => name !== undefined && registry?.add(name, handle)
+const unregister = name => name !== undefined && registry?.remove(name, handle)
+
 watch(
   () => props.name,
   (name, previous) => {
-    registry?.remove(previous, handle)
-    registry?.add(name, handle)
+    unregister(previous)
+    register(name)
   }
 )
 
 onBeforeMount(() => {
-  registry?.add(props.name, handle)
+  register(props.name)
 
   if (props.scrollable && !isAutoHeight.value) {
     console.warn(
@@ -579,8 +594,14 @@ onBeforeMount(() => {
   }
 })
 
+onMounted(() => {
+  if (props.modelValue) {
+    toggle(true)
+  }
+})
+
 onBeforeUnmount(() => {
-  registry?.remove(props.name, handle)
+  unregister(props.name)
   ModalStack.remove(stackEntry)
   ScrollLock.unlock(stackEntry)
   resizeObserver?.disconnect()

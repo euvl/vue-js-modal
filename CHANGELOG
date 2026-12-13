@@ -23,6 +23,7 @@ Added:
 * `<v-dialog name="...">` for several dialogs (default name is still `"dialog"`)
 * A template ref on `<Modal>` exposes `toggle(open, params)` and `isOpen`
 * `teleport` prop: a CSS selector, or `false` to render in place
+* `v-model` on `<Modal>`; `name` is optional when it is used
 
 Changed:
 
