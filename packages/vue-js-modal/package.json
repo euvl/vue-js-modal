@@ -68,6 +68,7 @@
     "vite": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:vue2",
+    "vue-server-renderer": "catalog:vue2",
     "vue-template-compiler": "catalog:vue2"
   }
 }

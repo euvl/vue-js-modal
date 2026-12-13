@@ -12,6 +12,7 @@ v 2.0.2
 * Fix: string `styles` with colons in values (URLs); "1x5px" no longer parses as 1px; "0px" validates like 0
 * Fix: `version` export contains the package version instead of "__VERSION__"
 * Fix: dragging a modal no longer selects page text
+* Fix: server rendering no longer crashes with `document is not defined` when `<v-dialog>` or `$modal` is used during render
 * Fix: dynamic modal arguments keep the 2.0.1 order `show(component, props, modalProps, events)`. Slots (#734, unreleased) are the 5th argument instead of the 3rd
 * Fix: Plugin.install no longer calls `new` on the PluginCore factory
 * Added: focus is returned to the previously focused element when a focusTrap modal closes

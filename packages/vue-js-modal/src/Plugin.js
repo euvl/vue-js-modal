@@ -23,7 +23,10 @@ const Plugin = {
         if (caller instanceof Vue) {
           const root = caller.$root
 
-          if (!plugin.context.root) {
+          // The container lives in document.body, so it can only be
+          // created in the browser. Server renders (e.g. <v-dialog>, which
+          // reads $modal in its template) must not try.
+          if (!plugin.context.root && typeof document !== 'undefined') {
             plugin.setDynamicModalContainer(root)
           }
         }
