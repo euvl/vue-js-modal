@@ -31,3 +31,8 @@ allowBuilds:
 overrides:
   # vitepress 1.6 pins vite 5
   vitepress>vite: ^6.4.6
+  # js-beautify 2.0.3 (via @vue/test-utils, dev only) still pins vulnerable
+  # glob 13 and editorconfig 3 -> minimatch 10.
+  js-beautify>glob: ^14.0.9
+  editorconfig>minimatch: 11.0.12
+  glob>minimatch: 11.0.12
