@@ -490,12 +490,11 @@ export default {
       this.overlayTransitionState = TransitionState.Leave
     },
 
-    beforeModalTransitionEnter() {
+    // The transition passes the element: this.$refs.modal can be gone by
+    // the next tick when the modal is closed right away (#815).
+    beforeModalTransitionEnter(el) {
       this.modalTransitionState = TransitionState.Entering
-
-      this.$nextTick(() => {
-        this.resizeObserver.observe(this.$refs.modal)
-      })
+      this.resizeObserver.observe(el)
     },
 
     afterModalTransitionEnter() {
@@ -517,9 +516,9 @@ export default {
       this.$emit('opened', event)
     },
 
-    beforeModalTransitionLeave() {
+    beforeModalTransitionLeave(el) {
       this.modalTransitionState = TransitionState.Leaving
-      this.resizeObserver.unobserve(this.$refs.modal)
+      this.resizeObserver.unobserve(el)
 
       if (this.removeDraggableListeners) {
         this.removeDraggableListeners()
