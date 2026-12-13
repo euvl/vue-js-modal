@@ -47,6 +47,11 @@ const drag = (handle, [x0, y0], [x1, y1]) => {
   return events[events.length - 1]?.[0]
 }
 
+const lastSize = () => {
+  const events = wrapper.emitted('resize') || []
+  return events[events.length - 1]?.[0].size
+}
+
 beforeEach(() => setViewport(1000, 800))
 
 afterEach(() => {
@@ -113,13 +118,26 @@ describe('Resizer', () => {
     expect(drag('right', [800, 400], [950, 400]).size.width).toBe(700)
   })
 
-  it('ignores pointer positions outside the viewport', () => {
+  it('keeps resizing with the pointer outside the window', () => {
     mountResizer()
     mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
-    mouse(window, 'mousemove', 1200, 400)
-    mouse(window, 'mousemove', 800, -5)
 
-    expect(wrapper.emitted('resize')).toBeUndefined()
+    mouse(window, 'mousemove', 1200, 400)
+    expect(lastSize()).toEqual({ width: 800, height: 300 })
+
+    mouse(window, 'mousemove', 900, 400)
+    expect(lastSize()).toEqual({ width: 700, height: 300 })
+  })
+
+  it('does not jump when the pointer comes back from outside (left edge)', () => {
+    mountResizer()
+    mouse(wrapper.find('.vue-modal-left').element, 'mousedown', 200, 400)
+
+    mouse(window, 'mousemove', -100, 400) // edge of the window: +200
+    expect(lastSize().width).toBe(800)
+
+    mouse(window, 'mousemove', 50, 400) // 50px back in: -50
+    expect(lastSize().width).toBe(750)
   })
 
   it('stops on mouseup and emits resize-stop with the final size', () => {

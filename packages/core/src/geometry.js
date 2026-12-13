@@ -186,6 +186,12 @@ export const resizeShift = ({
   return { left, top }
 }
 
+/** The pointer, held inside the viewport. */
+export const clampPointer = (pointer, viewport) => ({
+  x: inRange(0, viewport.width, pointer.x),
+  y: inRange(0, viewport.height, pointer.y)
+})
+
 /**
  * New modal size while a handle is dragged.
  *
@@ -193,19 +199,20 @@ export const resizeShift = ({
  * grow by the pointer's movement since the previous event. The result is
  * clamped to [min, max]; callers include the window size in `max`.
  *
- * Returns null when the pointer is outside the viewport (ignored).
+ * A pointer outside the viewport counts as being on its edge, so resizing
+ * carries on while the mouse is outside the window. Pass the clamped
+ * pointer back as `previousPointer` (see clampPointer).
  */
 export const resizedSize = ({
   handle,
-  pointer,
+  pointer: rawPointer,
   previousPointer,
   element,
   viewport,
   min,
   max
 }) => {
-  if (pointer.x > viewport.width || pointer.x < 0) return null
-  if (pointer.y > viewport.height || pointer.y < 0) return null
+  const pointer = clampPointer(rawPointer, viewport)
 
   let width = element.width
   let height = element.height

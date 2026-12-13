@@ -8,6 +8,7 @@ import {
   clampShift,
   resizeShift,
   resizedSize,
+  clampPointer,
   Handle
 } from './geometry'
 
@@ -305,10 +306,17 @@ describe('resizedSize', () => {
     ).toBe(500)
   })
 
-  it('ignores a pointer outside the viewport', () => {
-    expect(size(Handle.Right, { x: 1200, y: 400 }, { x: 800, y: 400 })).toBe(
-      null
+  it('treats a pointer outside the viewport as on its edge', () => {
+    expect(size(Handle.Right, { x: 1200, y: 400 }, { x: 800, y: 400 })).toEqual(
+      size(Handle.Right, { x: 1000, y: 400 }, { x: 800, y: 400 })
     )
-    expect(size(Handle.Right, { x: 800, y: -1 }, { x: 800, y: 400 })).toBe(null)
+    expect(size(Handle.Bottom, { x: 500, y: 900 }, { x: 500, y: 550 })).toEqual(
+      size(Handle.Bottom, { x: 500, y: 800 }, { x: 500, y: 550 })
+    )
+  })
+
+  it('clampPointer holds a pointer inside the viewport', () => {
+    expect(clampPointer({ x: -40, y: 900 }, viewport)).toEqual({ x: 0, y: 800 })
+    expect(clampPointer({ x: 10, y: 20 }, viewport)).toEqual({ x: 10, y: 20 })
   })
 })

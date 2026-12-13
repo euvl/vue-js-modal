@@ -14,7 +14,8 @@
 import {
   windowWidthWithoutScrollbar,
   getTouchEvent,
-  resizedSize
+  resizedSize,
+  clampPointer
 } from '@vue-js-modal/core'
 
 export default {
@@ -129,12 +130,19 @@ export default {
       if (!el) return
 
       const { clientX, clientY } = getTouchEvent(pointerEvent)
+      const viewport = {
+        width: this.viewportWidth,
+        height: this.viewportHeight
+      }
+      // Outside the window the pointer counts as on its edge, so resizing
+      // carries on (and does not jump when it comes back).
+      const pointer = clampPointer({ x: clientX, y: clientY }, viewport)
       const styleWidth = parseInt(el.style.width.replace('px', ''))
       const styleHeight = parseInt(el.style.height.replace('px', ''))
 
       const size = resizedSize({
         handle: this.targetClass,
-        pointer: { x: clientX, y: clientY },
+        pointer,
         previousPointer: { x: this.initialX, y: this.initialY },
         element: {
           left: el.offsetLeft,
@@ -142,7 +150,7 @@ export default {
           width: styleWidth,
           height: styleHeight
         },
-        viewport: { width: this.viewportWidth, height: this.viewportHeight },
+        viewport,
         min: { width: this.minWidth, height: this.minHeight },
         max: {
           width: Math.min(windowWidthWithoutScrollbar(), this.maxWidth),
@@ -150,11 +158,8 @@ export default {
         }
       })
 
-      // Pointer outside the viewport
-      if (!size) return
-
-      this.initialX = clientX
-      this.initialY = clientY
+      this.initialX = pointer.x
+      this.initialY = pointer.y
       this.size = size
 
       // Growth per dimension, used by Modal to shift itself
