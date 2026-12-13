@@ -48,8 +48,16 @@ const legacyOutputs = () => ({
       const withCss = entry.code + injectCss(css)
 
       this.emitFile({ type: 'asset', fileName: 'index.js', source: withCss })
-      this.emitFile({ type: 'asset', fileName: 'ssr.index.js', source: withCss })
-      this.emitFile({ type: 'asset', fileName: 'ssr.nocss.js', source: entry.code })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'ssr.index.js',
+        source: withCss
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'ssr.nocss.js',
+        source: entry.code
+      })
     }
 
     if (options.format === 'es') {

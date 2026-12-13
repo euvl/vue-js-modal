@@ -9,7 +9,7 @@ import {
   isInput,
   getTouchEvent
 } from './index'
-import { setViewport } from '../__tests__/helpers'
+import { setViewport } from '@vue-js-modal/test-utils'
 
 afterEach(() => {
   document.body.innerHTML = ''

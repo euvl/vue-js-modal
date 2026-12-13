@@ -4,16 +4,119 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@eslint/js':
+      specifier: ^10.0.1
+      version: 10.0.1
+    '@vitest/coverage-v8':
+      specifier: ^5.1.2
+      version: 5.1.2
+    eslint:
+      specifier: ^10.17.0
+      version: 10.17.0
+    eslint-config-prettier:
+      specifier: ^10.2.0
+      version: 10.2.0
+    eslint-plugin-prettier:
+      specifier: ^5.5.7
+      version: 5.5.7
+    eslint-plugin-vue:
+      specifier: ^10.13.0
+      version: 10.13.0
+    globals:
+      specifier: ^17.15.0
+      version: 17.15.0
+    jsdom:
+      specifier: ^31.2.0
+      version: 31.2.0
+    prettier:
+      specifier: ^3.10.2
+      version: 3.10.2
+    typescript:
+      specifier: ^7.0.2
+      version: 7.0.2
+    vite:
+      specifier: ^7.3.8
+      version: 7.3.8
+    vitest:
+      specifier: ^5.1.2
+      version: 5.1.2
+  vue2:
+    '@vitejs/plugin-vue2':
+      specifier: ^2.3.4
+      version: 2.3.4
+    '@vue/test-utils':
+      specifier: ^1.3.6
+      version: 1.3.6
+    vue:
+      specifier: 2.7.16
+      version: 2.7.16
+    vue-template-compiler:
+      specifier: 2.7.16
+      version: 2.7.16
+
 importers:
 
   .:
     devDependencies:
       prettier:
-        specifier: ^3.10.2
+        specifier: 'catalog:'
         version: 3.10.2
       turbo:
         specifier: ^2.11.14
         version: 2.11.14
+
+  packages/core:
+    dependencies:
+      resize-observer-polyfill:
+        specifier: ^1.5.1
+        version: 1.5.1
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(vitest@5.1.2)
+      '@vue-js-modal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@vue-js-modal/test-utils':
+        specifier: workspace:*
+        version: link:../test-utils
+      eslint:
+        specifier: 'catalog:'
+        version: 10.17.0(supports-color@7.2.0)
+      jsdom:
+        specifier: 'catalog:'
+        version: 31.2.0
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.2.0)(vite@7.3.8(@types/node@26.6.12)(stylus@0.54.8(supports-color@7.2.0))(terser@5.51.4))
+
+  packages/eslint-config:
+    dependencies:
+      '@eslint/js':
+        specifier: 'catalog:'
+        version: 10.0.1(eslint@10.17.0(supports-color@7.2.0))
+      eslint:
+        specifier: 'catalog:'
+        version: 10.17.0(supports-color@7.2.0)
+      eslint-config-prettier:
+        specifier: 'catalog:'
+        version: 10.2.0(eslint@10.17.0(supports-color@7.2.0))
+      eslint-plugin-prettier:
+        specifier: 'catalog:'
+        version: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(supports-color@7.2.0)))(eslint@10.17.0(supports-color@7.2.0))(prettier@3.10.2)
+      eslint-plugin-vue:
+        specifier: 'catalog:'
+        version: 10.13.0(eslint@10.17.0(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0))
+      globals:
+        specifier: 'catalog:'
+        version: 17.15.0
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.2
+
+  packages/test-utils: {}
 
   packages/vue-js-modal:
     dependencies:
@@ -21,50 +124,44 @@ importers:
         specifier: ^1.5.1
         version: 1.5.1
     devDependencies:
-      '@eslint/js':
-        specifier: ^10.0.1
-        version: 10.0.1(eslint@10.17.0(supports-color@7.2.0))
       '@vitejs/plugin-vue2':
-        specifier: ^2.3.4
+        specifier: catalog:vue2
         version: 2.3.4(vite@7.3.8(@types/node@26.6.12)(stylus@0.54.8(supports-color@7.2.0))(terser@5.51.4))(vue@2.7.16)
       '@vitest/coverage-v8':
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
+      '@vue-js-modal/core':
+        specifier: workspace:*
+        version: link:../core
+      '@vue-js-modal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@vue-js-modal/test-utils':
+        specifier: workspace:*
+        version: link:../test-utils
       '@vue/test-utils':
-        specifier: ^1.3.6
+        specifier: catalog:vue2
         version: 1.3.6(vue-template-compiler@2.7.16)(vue@2.7.16)
       eslint:
-        specifier: ^10.17.0
+        specifier: 'catalog:'
         version: 10.17.0(supports-color@7.2.0)
-      eslint-config-prettier:
-        specifier: ^10.2.0
-        version: 10.2.0(eslint@10.17.0(supports-color@7.2.0))
-      eslint-plugin-prettier:
-        specifier: ^5.5.7
-        version: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(supports-color@7.2.0)))(eslint@10.17.0(supports-color@7.2.0))(prettier@3.10.2)
-      eslint-plugin-vue:
-        specifier: ^10.13.0
-        version: 10.13.0(eslint@10.17.0(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(supports-color@7.2.0))(supports-color@7.2.0))
-      globals:
-        specifier: ^17.15.0
-        version: 17.15.0
       jsdom:
-        specifier: ^31.2.0
+        specifier: 'catalog:'
         version: 31.2.0
       typescript:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       vite:
-        specifier: ^7.3.8
+        specifier: 'catalog:'
         version: 7.3.8(@types/node@26.6.12)(stylus@0.54.8(supports-color@7.2.0))(terser@5.51.4)
       vitest:
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.2.0)(vite@7.3.8(@types/node@26.6.12)(stylus@0.54.8(supports-color@7.2.0))(terser@5.51.4))
       vue:
-        specifier: 2.7.16
+        specifier: catalog:vue2
         version: 2.7.16
       vue-template-compiler:
-        specifier: 2.7.16
+        specifier: catalog:vue2
         version: 2.7.16
 
 packages:

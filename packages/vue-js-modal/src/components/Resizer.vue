@@ -21,7 +21,11 @@
   </div>
 </template>
 <script>
-import { inRange, windowWidthWithoutScrollbar, getTouchEvent } from '../utils'
+import {
+  windowWidthWithoutScrollbar,
+  getTouchEvent,
+  resizedSize
+} from '@vue-js-modal/core'
 
 export default {
   name: 'VueJsModalResizer',
@@ -129,80 +133,53 @@ export default {
       this.resize(event)
     },
     resize(pointerEvent) {
-      var el = this.$el.parentElement
+      const el = this.$el.parentElement
 
       if (!el) return
 
-      var event = getTouchEvent(pointerEvent)
-      var width = event.clientX
-      var height = event.clientY
-      var styleWidth = parseInt(el.style.width.replace('px', ''))
-      var styleHeight = parseInt(el.style.height.replace('px', ''))
+      const { clientX, clientY } = getTouchEvent(pointerEvent)
+      const styleWidth = parseInt(el.style.width.replace('px', ''))
+      const styleHeight = parseInt(el.style.height.replace('px', ''))
 
-      //Block Resize if mouse outside visable space.
-      if (event.clientX > this.viewportWidth || event.clientX < 0) return
-      if (event.clientY > this.viewportHeight || event.clientY < 0) return
+      const size = resizedSize({
+        handle: this.targetClass,
+        pointer: { x: clientX, y: clientY },
+        previousPointer: { x: this.initialX, y: this.initialY },
+        element: {
+          left: el.offsetLeft,
+          top: el.offsetTop,
+          width: styleWidth,
+          height: styleHeight
+        },
+        viewport: { width: this.viewportWidth, height: this.viewportHeight },
+        min: { width: this.minWidth, height: this.minHeight },
+        max: {
+          width: Math.min(windowWidthWithoutScrollbar(), this.maxWidth),
+          height: Math.min(window.innerHeight, this.maxHeight)
+        }
+      })
 
-      //Calcualte new  Widht/Height based on direction
-      switch (this.targetClass) {
-        case 'vue-modal-right':
-          width = width - el.offsetLeft
-          height = styleHeight
-          break
-        case 'vue-modal-left':
-          height = styleHeight
-          width = styleWidth + (this.initialX - event.clientX)
-          break
-        case 'vue-modal-top':
-          width = styleWidth
-          height = styleHeight + (this.initialY - event.clientY)
-          break
-        case 'vue-modal-bottom':
-          width = styleWidth
-          height = height - el.offsetTop
-          break
-        case 'vue-modal-bottomRight':
-          width = width - el.offsetLeft
-          height = height - el.offsetTop
-          break
-        case 'vue-modal-topRight':
-          width = width - el.offsetLeft
-          height = styleHeight + (this.initialY - event.clientY)
-          break
-        case 'vue-modal-bottomLeft':
-          width = styleWidth + (this.initialX - event.clientX)
-          height = height - el.offsetTop
-          break
-        case 'vue-modal-topLeft':
-          width = styleWidth + (this.initialX - event.clientX)
-          height = styleHeight + (this.initialY - event.clientY)
-          break
-        default:
-          console.error('Incorrrect/no resize direction.')
-      }
+      // Pointer outside the viewport
+      if (!size) return
 
-      const maxWidth = Math.min(windowWidthWithoutScrollbar(), this.maxWidth)
-      const maxHeight = Math.min(window.innerHeight, this.maxHeight)
-      width = inRange(this.minWidth, maxWidth, width)
-      height = inRange(this.minHeight, maxHeight, height)
-      this.initialX = event.clientX
-      this.initialY = event.clientY
+      this.initialX = clientX
+      this.initialY = clientY
+      this.size = size
 
-      this.size = { width, height }
-
-      //Calculate growth in each dimension to be used when shifting the modal.
+      // Growth per dimension, used by Modal to shift itself
       const dimGrowth = {
-        width: width - styleWidth,
-        height: height - styleHeight
+        width: size.width - styleWidth,
+        height: size.height - styleHeight
       }
 
-      el.style.width = width + 'px'
-      el.style.height = height + 'px'
+      el.style.width = size.width + 'px'
+      el.style.height = size.height + 'px'
+
       this.$emit('resize', {
         element: el,
-        size: this.size,
+        size,
         direction: this.targetClass,
-        dimGrowth: dimGrowth
+        dimGrowth
       })
     }
   }

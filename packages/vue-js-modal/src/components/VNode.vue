@@ -1,5 +1,5 @@
 <script>
-import { isFunction } from '../utils/types'
+import { isFunction } from '@vue-js-modal/core'
 
 export default {
   name: 'VNode',

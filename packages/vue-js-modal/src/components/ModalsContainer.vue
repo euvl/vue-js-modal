@@ -21,7 +21,7 @@
   </div>
 </template>
 <script>
-import { generateId } from '../utils'
+import { generateId } from '@vue-js-modal/core'
 import VNode from './VNode.vue'
 
 const PREFIX = 'dynamic_modal_'

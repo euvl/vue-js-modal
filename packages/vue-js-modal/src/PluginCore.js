@@ -1,5 +1,5 @@
 import { UNSUPPORTED_ARGUMENT_ERROR } from './utils/errors'
-import { createDivInBody } from './utils'
+import { createDivInBody } from '@vue-js-modal/core'
 import ModalsContainer from './components/ModalsContainer.vue'
 
 const PluginCore = (Vue, options = {}) => {

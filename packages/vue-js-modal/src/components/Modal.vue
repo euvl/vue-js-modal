@@ -56,22 +56,26 @@
 import Resizer from './Resizer.vue'
 import {
   isInput,
-  inRange,
   getTouchEvent,
   blurActiveElement,
   windowWidthWithoutScrollbar,
-  stringStylesToObject
-} from '../utils'
-import { parseNumber, validateNumber } from '../utils/parser'
-import ResizeObserver from '../utils/resizeObserver'
-import FocusTrap from '../utils/focusTrap'
-import {
+  stringStylesToObject,
+  parseNumber,
+  validateNumber,
+  ResizeObserver,
+  FocusTrap,
   pushOpenModal,
   removeOpenModal,
   isTopModal,
   lockScroll,
-  unlockScroll
-} from '../utils/openModals'
+  unlockScroll,
+  modalWidth,
+  modalHeight,
+  modalPosition,
+  autoHeightCss,
+  clampShift,
+  resizeShift
+} from '@vue-js-modal/core'
 
 const defaultTransition = 'vm-transition--default'
 
@@ -311,98 +315,67 @@ export default {
     isAutoHeight() {
       return this.modal.heightType === 'auto'
     },
+    viewport() {
+      return { width: this.viewportWidth, height: this.viewportHeight }
+    },
+
+    shift() {
+      return { left: this.shiftLeft, top: this.shiftTop }
+    },
+
+    pivot() {
+      return { x: this.shiftX, y: this.shiftY }
+    },
     /**
-     * Calculates and returns modal position based on the
-     * pivots, window size and modal size
+     * Modal position (px) from the pivot, drag/resize shift, window size and
+     * modal size. See @vue-js-modal/core geometry.
      */
     position() {
-      const {
-        viewportHeight,
-        viewportWidth,
-        shiftLeft,
-        shiftTop,
-        shiftX,
-        shiftY,
-        trueModalWidth,
-        trueModalHeight
-      } = this
-
-      const maxLeft = Math.max(viewportWidth - trueModalWidth, 0)
-      const maxTop = Math.max(viewportHeight - trueModalHeight, 0)
-
-      const left = shiftLeft + shiftX * maxLeft
-      const top = shiftTop + shiftY * maxTop
-
-      return {
-        left: parseInt(inRange(0, maxLeft, left)),
-        top:
-          !trueModalHeight && this.isAutoHeight
-            ? undefined
-            : parseInt(inRange(0, maxTop, top))
-      }
+      return modalPosition({
+        viewport: this.viewport,
+        width: this.trueModalWidth,
+        height: this.trueModalHeight,
+        isAutoHeight: this.isAutoHeight,
+        shift: this.shift,
+        pivot: this.pivot
+      })
     },
     /**
-     * Returns pixel width (if set with %) and makes sure that modal size
-     * fits the window
+     * Pixel width (resolves %, fits the window when adaptive)
      */
     trueModalWidth() {
-      const { viewportWidth, modal, adaptive, minWidth, maxWidth } = this
-
-      const value =
-        modal.widthType === '%'
-          ? (viewportWidth / 100) * modal.width
-          : modal.width
-
-      if (adaptive) {
-        const max = Math.max(minWidth, Math.min(viewportWidth, maxWidth))
-        return inRange(minWidth, max, value)
-      }
-
-      return value
+      return modalWidth({
+        width: { value: this.modal.width, type: this.modal.widthType },
+        viewport: this.viewport,
+        adaptive: this.adaptive,
+        minWidth: this.minWidth,
+        maxWidth: this.maxWidth
+      })
     },
     /**
-     * Returns pixel height (if set with %) and makes sure that modal size
-     * fits the window.
-     *
-     * Returns modal.renderedHeight if height set as "auto"
+     * Pixel height (resolves %, fits the window when adaptive). The measured
+     * height when height is "auto".
      */
     trueModalHeight() {
-      const {
-        viewportHeight,
-        modal,
-        isAutoHeight,
-        adaptive,
-        minHeight,
-        maxHeight
-      } = this
-
-      const value =
-        modal.heightType === '%'
-          ? (viewportHeight / 100) * modal.height
-          : modal.height
-
-      if (isAutoHeight) {
-        // use renderedHeight when height 'auto'
-        return this.modal.renderedHeight
-      }
-
-      if (adaptive) {
-        const max = Math.max(minHeight, Math.min(viewportHeight, maxHeight))
-
-        return inRange(minHeight, max, value)
-      }
-
-      return value
+      return modalHeight({
+        height: { value: this.modal.height, type: this.modal.heightType },
+        renderedHeight: this.modal.renderedHeight,
+        viewport: this.viewport,
+        adaptive: this.adaptive,
+        minHeight: this.minHeight,
+        maxHeight: this.maxHeight
+      })
     },
-
     /**
-     * Returns the height of the modal when in 'auto' mode, making sure the
-     * modal fits the viewport if 'adaptive' is also true
+     * CSS height in "auto" mode, capped at the window when adaptive
      */
     autoHeight() {
-      return this.adaptive && this.modal.renderedHeight >= this.viewportHeight
-        ? Math.max(this.minHeight, this.viewportHeight) + 'px'
-        : 'auto'
+      return autoHeightCss({
+        renderedHeight: this.modal.renderedHeight,
+        viewport: this.viewport,
+        adaptive: this.adaptive,
+        minHeight: this.minHeight
+      })
     },
 
     containerClass() {
@@ -606,10 +579,16 @@ export default {
 
       this.modal.heightType = 'px'
       this.modal.height = event.size.height
-      //Handle Shifting
+      // Keep the edges opposite to the dragged handle in place
       if (!this.centerResize) {
-        this.shiftLeft = this.getResizedShiftLeft(event)
-        this.shiftTop = this.getResizedShiftTop(event)
+        const { left, top } = resizeShift({
+          handle: event.direction,
+          growth: event.dimGrowth,
+          shift: this.shift
+        })
+
+        this.shiftLeft = left
+        this.shiftTop = top
       }
 
       this.$emit(
@@ -620,59 +599,6 @@ export default {
       )
     },
 
-    /**
-     * When centerResize is set to false, the modal has to be shifted so the position of the modal stays fixed.
-     * This method shifts the modal in the x direction.
-     */
-    getResizedShiftLeft(event) {
-      let result = this.shiftLeft
-
-      switch (event.direction) {
-        case 'vue-modal-topRight':
-        case 'vue-modal-bottomRight':
-        case 'vue-modal-right':
-          result = result + 0.5 * event.dimGrowth.width
-          break
-        case 'vue-modal-bottomLeft':
-        case 'vue-modal-topLeft':
-        case 'vue-modal-left':
-          result = result - 0.5 * event.dimGrowth.width
-          break
-        case 'vue-modal-top':
-        case 'vue-modal-bottom':
-          break
-        default:
-          console.error('Could not Find Resize Direction In ShiftLeft')
-      }
-
-      return result
-    },
-    /**
-     * When centerResize is set to false, the modal has to be shifted so the position of the modal stays fixed.
-     * This method shifts the modal in the y direction.
-     */
-    getResizedShiftTop(event) {
-      let result = this.shiftTop
-
-      switch (event.direction) {
-        case 'vue-modal-bottom':
-        case 'vue-modal-bottomRight':
-        case 'vue-modal-bottomLeft':
-          result = result + 0.5 * event.dimGrowth.height
-          break
-        case 'vue-modal-top':
-        case 'vue-modal-topRight':
-        case 'vue-modal-topLeft':
-          result = result - 0.5 * event.dimGrowth.height
-          break
-        case 'vue-modal-left':
-        case 'vue-modal-right':
-          break
-        default:
-          console.error('Could not Find Resize Direction In ShiftTop')
-      }
-      return result
-    },
     open(params) {
       if (this.reset) {
         this.setInitialSize()
@@ -871,25 +797,16 @@ export default {
     },
 
     ensureShiftInWindowBounds() {
-      const {
-        viewportHeight,
-        viewportWidth,
-        shiftLeft,
-        shiftTop,
-        shiftX,
-        shiftY,
-        trueModalWidth,
-        trueModalHeight
-      } = this
+      const { left, top } = clampShift({
+        viewport: this.viewport,
+        width: this.trueModalWidth,
+        height: this.trueModalHeight,
+        shift: this.shift,
+        pivot: this.pivot
+      })
 
-      const maxLeft = Math.max(viewportWidth - trueModalWidth, 0)
-      const maxTop = Math.max(viewportHeight - trueModalHeight, 0)
-
-      const left = shiftLeft + shiftX * maxLeft
-      const top = shiftTop + shiftY * maxTop
-
-      this.shiftLeft -= left - inRange(0, maxLeft, left)
-      this.shiftTop -= top - inRange(0, maxTop, top)
+      this.shiftLeft = left
+      this.shiftTop = top
     }
   }
 }

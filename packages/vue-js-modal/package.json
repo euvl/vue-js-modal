@@ -56,20 +56,18 @@
     "resize-observer-polyfill": "^1.5.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@vitejs/plugin-vue2": "^2.3.4",
-    "@vitest/coverage-v8": "^5.1.2",
-    "@vue/test-utils": "^1.3.6",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-vue": "^10.13.0",
-    "globals": "^17.15.0",
-    "jsdom": "^31.2.0",
-    "typescript": "^7.0.2",
-    "vite": "^7.3.8",
-    "vitest": "^5.1.2",
-    "vue": "2.7.16",
-    "vue-template-compiler": "2.7.16"
+    "@vitejs/plugin-vue2": "catalog:vue2",
+    "@vitest/coverage-v8": "catalog:",
+    "@vue-js-modal/core": "workspace:*",
+    "@vue-js-modal/eslint-config": "workspace:*",
+    "@vue-js-modal/test-utils": "workspace:*",
+    "@vue/test-utils": "catalog:vue2",
+    "eslint": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "vue": "catalog:vue2",
+    "vue-template-compiler": "catalog:vue2"
   }
 }

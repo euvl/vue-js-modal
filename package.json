@@ -13,7 +13,7 @@
     "check": "turbo run lint test:types test:coverage build"
   },
   "devDependencies": {
-    "prettier": "^3.10.2",
+    "prettier": "catalog:",
     "turbo": "^2.11.14"
   }
 }

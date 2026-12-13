@@ -1,0 +1,252 @@
+import { describe, it, expect, vi } from 'vitest'
+import {
+  resolveSize,
+  modalWidth,
+  modalHeight,
+  autoHeightCss,
+  modalPosition,
+  clampShift,
+  resizeShift,
+  resizedSize,
+  Handle
+} from './geometry'
+
+const viewport = { width: 1000, height: 800 }
+const centre = { x: 0.5, y: 0.5 }
+const noShift = { left: 0, top: 0 }
+const px = value => ({ value, type: 'px' })
+const pct = value => ({ value, type: '%' })
+
+const width = (size, extra = {}) =>
+  modalWidth({
+    width: size,
+    viewport,
+    adaptive: false,
+    minWidth: 0,
+    maxWidth: Infinity,
+    ...extra
+  })
+
+const height = (size, extra = {}) =>
+  modalHeight({
+    height: size,
+    renderedHeight: 0,
+    viewport,
+    adaptive: false,
+    minHeight: 0,
+    maxHeight: Infinity,
+    ...extra
+  })
+
+describe('resolveSize', () => {
+  it('passes px through and resolves % against the viewport dimension', () => {
+    expect(resolveSize(px(420), 1000)).toBe(420)
+    expect(resolveSize(pct(25), 800)).toBe(200)
+  })
+})
+
+describe('modalWidth / modalHeight', () => {
+  it('resolves px and %', () => {
+    expect(width(px(600))).toBe(600)
+    expect(width(pct(50))).toBe(500)
+    expect(height(pct(25))).toBe(200)
+  })
+
+  it('ignores min/max unless adaptive', () => {
+    expect(width(px(1200), { maxWidth: 500 })).toBe(1200)
+  })
+
+  it('fits the viewport, then max, when adaptive', () => {
+    expect(width(px(1200), { adaptive: true })).toBe(1000)
+    expect(width(px(1200), { adaptive: true, maxWidth: 700 })).toBe(700)
+    expect(height(px(900), { adaptive: true })).toBe(800)
+  })
+
+  it('lets min win over the viewport when adaptive', () => {
+    expect(width(px(1200), { adaptive: true, minWidth: 1100 })).toBe(1100)
+    expect(width(px(100), { adaptive: true, minWidth: 300 })).toBe(300)
+  })
+
+  it('uses the rendered height for height "auto"', () => {
+    expect(height({ value: 0, type: 'auto' }, { renderedHeight: 240 })).toBe(
+      240
+    )
+  })
+})
+
+describe('autoHeightCss', () => {
+  const css = (renderedHeight, adaptive, minHeight = 0) =>
+    autoHeightCss({ renderedHeight, viewport, adaptive, minHeight })
+
+  it('is "auto" unless adaptive content is taller than the viewport', () => {
+    expect(css(900, false)).toBe('auto')
+    expect(css(500, true)).toBe('auto')
+    expect(css(900, true)).toBe('800px')
+    expect(css(900, true, 850)).toBe('850px')
+  })
+})
+
+describe('modalPosition', () => {
+  const position = (w, h, extra = {}) =>
+    modalPosition({
+      viewport,
+      width: w,
+      height: h,
+      isAutoHeight: false,
+      shift: noShift,
+      pivot: centre,
+      ...extra
+    })
+
+  it('places the modal by pivot in the free space', () => {
+    expect(position(600, 300)).toEqual({ left: 200, top: 250 })
+    expect(position(600, 300, { pivot: { x: 0, y: 1 } })).toEqual({
+      left: 0,
+      top: 500
+    })
+  })
+
+  it('adds the shift and clamps into the viewport', () => {
+    expect(position(600, 300, { shift: { left: 50, top: -30 } })).toEqual({
+      left: 250,
+      top: 220
+    })
+    expect(position(600, 300, { shift: { left: 900, top: 900 } })).toEqual({
+      left: 400,
+      top: 500
+    })
+  })
+
+  it('pins a modal larger than the viewport to the top-left', () => {
+    expect(position(1200, 1000)).toEqual({ left: 0, top: 0 })
+  })
+
+  it('truncates to integers', () => {
+    expect(position(601, 301)).toEqual({ left: 199, top: 249 })
+  })
+
+  it('leaves top undefined for an unmeasured auto-height modal', () => {
+    expect(position(600, 0, { isAutoHeight: true }).top).toBeUndefined()
+    expect(position(600, 0).top).toBe(400)
+  })
+})
+
+describe('clampShift', () => {
+  const clamp = shift =>
+    clampShift({ viewport, width: 600, height: 300, shift, pivot: centre })
+
+  it('pulls an out-of-bounds shift back to the nearest edge', () => {
+    expect(clamp({ left: 1000, top: 1000 })).toEqual({ left: 200, top: 250 })
+    expect(clamp({ left: -1000, top: -1000 })).toEqual({
+      left: -200,
+      top: -250
+    })
+  })
+
+  it('returns an in-bounds shift unchanged', () => {
+    expect(clamp({ left: 50, top: -30 })).toEqual({ left: 50, top: -30 })
+  })
+})
+
+describe('resizeShift', () => {
+  // Grows a centred 600x300 modal from `handle` by `growth` and returns the
+  // edges before and after.
+  const edges = (w, h, shift) => {
+    const { left, top } = modalPosition({
+      viewport,
+      width: w,
+      height: h,
+      isAutoHeight: false,
+      shift,
+      pivot: centre
+    })
+    return { left, top, right: left + w, bottom: top + h }
+  }
+
+  it.each([
+    [Handle.Right, 100, 0, ['left', 'top', 'bottom']],
+    [Handle.Left, 100, 0, ['right', 'top', 'bottom']],
+    [Handle.Bottom, 0, 100, ['left', 'right', 'top']],
+    [Handle.Top, 0, 100, ['left', 'right', 'bottom']],
+    [Handle.BottomRight, 100, 100, ['left', 'top']],
+    [Handle.BottomLeft, 100, 100, ['right', 'top']],
+    [Handle.TopRight, 100, 100, ['left', 'bottom']],
+    [Handle.TopLeft, 100, 100, ['right', 'bottom']]
+  ])('%s keeps %j fixed', (handle, dw, dh, fixed) => {
+    const before = edges(600, 300, noShift)
+    const shift = resizeShift({
+      handle,
+      growth: { width: dw, height: dh },
+      shift: noShift
+    })
+    const after = edges(600 + dw, 300 + dh, shift)
+
+    for (const edge of fixed) {
+      expect(after[edge]).toBe(before[edge])
+    }
+  })
+
+  it('leaves the shift alone for an unknown handle', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const shift = { left: 5, top: 6 }
+
+    expect(
+      resizeShift({ handle: 'nope', growth: { width: 1, height: 1 }, shift })
+    ).toBe(shift)
+    expect(error).toHaveBeenCalled()
+  })
+})
+
+describe('resizedSize', () => {
+  const element = { left: 200, top: 250, width: 600, height: 300 }
+  const size = (handle, pointer, previousPointer, extra = {}) =>
+    resizedSize({
+      handle,
+      pointer,
+      previousPointer,
+      element,
+      viewport,
+      min: { width: 0, height: 0 },
+      max: { width: 1000, height: 800 },
+      ...extra
+    })
+
+  it.each([
+    [Handle.Right, { x: 850, y: 400 }, { x: 800, y: 400 }, [650, 300]],
+    [Handle.Bottom, { x: 500, y: 600 }, { x: 500, y: 550 }, [600, 350]],
+    [Handle.Left, { x: 150, y: 400 }, { x: 200, y: 400 }, [650, 300]],
+    [Handle.Top, { x: 500, y: 200 }, { x: 500, y: 250 }, [600, 350]],
+    [Handle.TopLeft, { x: 150, y: 200 }, { x: 200, y: 250 }, [650, 350]],
+    [Handle.BottomRight, { x: 850, y: 600 }, { x: 800, y: 550 }, [650, 350]]
+  ])('%s to %j → %j', (handle, pointer, previous, [w, h]) => {
+    expect(size(handle, pointer, previous)).toEqual({ width: w, height: h })
+  })
+
+  it('clamps to [min, max]', () => {
+    expect(
+      size(
+        Handle.BottomRight,
+        { x: 990, y: 790 },
+        { x: 800, y: 550 },
+        { min: { width: 0, height: 0 }, max: { width: 700, height: 320 } }
+      )
+    ).toEqual({ width: 700, height: 320 })
+    expect(
+      size(
+        Handle.Right,
+        { x: 300, y: 400 },
+        { x: 800, y: 400 },
+        {
+          min: { width: 500, height: 0 }
+        }
+      ).width
+    ).toBe(500)
+  })
+
+  it('ignores a pointer outside the viewport', () => {
+    expect(size(Handle.Right, { x: 1200, y: 400 }, { x: 800, y: 400 })).toBe(
+      null
+    )
+    expect(size(Handle.Right, { x: 800, y: -1 }, { x: 800, y: 400 })).toBe(null)
+  })
+})
