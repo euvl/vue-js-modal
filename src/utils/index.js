@@ -2,7 +2,11 @@ export * from './numbers'
 
 const INPUT_NODE_NAMES = ['INPUT', 'TEXTAREA', 'SELECT']
 
-export const generateId = ((index = 0) => () => (index++).toString())()
+export const generateId = (
+  (index = 0) =>
+  () =>
+    (index++).toString()
+)()
 /**
  * @param {Number} from  Lower limit
  * @param {Number} to    Upper limit

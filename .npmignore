@@ -1,2 +1,5 @@
 demo
 *.map
+coverage
+src/**/*.test.js
+src/__tests__

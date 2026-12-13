@@ -65,7 +65,10 @@ class FocusTrap {
     }
 
     // TAB
-    if (isNothingFocused() || (!event.shiftKey && isFocused(this.lastElement()))) {
+    if (
+      isNothingFocused() ||
+      (!event.shiftKey && isFocused(this.lastElement()))
+    ) {
       this.firstElement().focus()
       event.preventDefault()
       return

@@ -8,10 +8,11 @@ const Plugin = {
       return
     }
 
-    const plugin = new PluginCore(Vue, options)
+    // PluginCore is a factory (arrow function), not a constructor.
+    const plugin = PluginCore(Vue, options)
 
     Object.defineProperty(Vue.prototype, '$modal', {
-      get: function() {
+      get: function () {
         /**
          * The "this" scope is the scope of the component that calls this.$modal
          */
@@ -40,8 +41,8 @@ const Plugin = {
      * Registration of <Dialog/> component
      */
     if (options.dialog) {
-      const componentName = options.dialogComponentName || 'VDialog';
-      Vue.component(componentName, Dialog);
+      const componentName = options.dialogComponentName || 'VDialog'
+      Vue.component(componentName, Dialog)
     }
   }
 }

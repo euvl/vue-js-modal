@@ -1,0 +1,131 @@
+/**
+ * Dynamic modals: $modal.show(Component, props, slots, modalProps, events)
+ * renders through the ModalsContainer that the plugin mounts into <body>.
+ */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { createModalVue, setViewport, settle } from '../__tests__/helpers'
+
+let localVue
+let root
+
+const Content = {
+  name: 'Content',
+  props: ['text'],
+  render(h) {
+    return h('div', { class: 'content' }, [
+      h('span', { class: 'text' }, this.text),
+      this.$scopedSlots.footer && this.$scopedSlots.footer({ answer: 42 }),
+      h('button', {
+        class: 'close',
+        on: { click: () => this.$emit('close', { via: 'button' }) }
+      })
+    ])
+  }
+}
+
+const containerModals = () => root.__modalContainer.modals
+
+beforeEach(() => {
+  setViewport(1000, 800)
+  localVue = createModalVue({ dynamicDefaults: { draggable: true } })
+  root = new localVue({ render: h => h('div') }).$mount()
+  root.$modal // first access mounts the container
+})
+
+afterEach(() => {
+  root.$modal.hideAll()
+  document.body.innerHTML = ''
+})
+
+describe('dynamic modals', () => {
+  it('renders the component with its props inside a modal', async () => {
+    root.$modal.show(Content, { text: 'hello' })
+    await settle()
+
+    const modal = document.querySelector('#modals-container .vm--modal')
+    expect(modal.querySelector('.text').textContent).toBe('hello')
+    expect(containerModals()).toHaveLength(1)
+  })
+
+  it('generates a unique name unless one is given', async () => {
+    root.$modal.show(Content)
+    root.$modal.show(Content, {}, {}, { name: 'named' })
+    await settle()
+
+    const [first, second] = containerModals()
+    expect(first.modalAttrs.name).toMatch(/^dynamic_modal_\d+$/)
+    expect(second.modalAttrs.name).toBe('named')
+  })
+
+  it('merges dynamicDefaults under per-call modal props', async () => {
+    root.$modal.show(Content, {}, {}, { width: 300 })
+    await settle()
+
+    expect(containerModals()[0].modalAttrs).toMatchObject({
+      draggable: true,
+      width: 300
+    })
+  })
+
+  it('forwards modal events to the caller', async () => {
+    const opened = vi.fn()
+    root.$modal.show(Content, {}, {}, {}, { opened })
+    await settle()
+
+    expect(opened).toHaveBeenCalledWith(
+      expect.objectContaining({ state: 'opened' })
+    )
+  })
+
+  it('renders scoped slots passed as functions', async () => {
+    root.$modal.show(
+      Content,
+      {},
+      {
+        footer: ({ answer }) => root.$createElement('i', `answer ${answer}`)
+      }
+    )
+    await settle()
+
+    expect(document.querySelector('.content i').textContent).toBe('answer 42')
+  })
+
+  it('closes and removes itself when the component emits "close"', async () => {
+    const beforeClose = vi.fn()
+    root.$modal.show(Content, {}, {}, {}, { 'before-close': beforeClose })
+    await settle()
+
+    document.querySelector('.content .close').click()
+    await settle()
+
+    expect(beforeClose).toHaveBeenCalledWith(
+      expect.objectContaining({ params: { via: 'button' } })
+    )
+    expect(containerModals()).toHaveLength(0)
+    expect(document.querySelector('.content')).toBeNull()
+  })
+
+  it('hideAll() removes every dynamic modal', async () => {
+    root.$modal.show(Content)
+    root.$modal.show(Content)
+    await settle()
+
+    root.$modal.hideAll()
+    await settle()
+
+    expect(containerModals()).toHaveLength(0)
+  })
+
+  // hideAll() empties the array, so modals vanish without before-close /
+  // closed and without their leave transition.
+  it.fails('BUG: hideAll() runs the normal close lifecycle', async () => {
+    const closed = vi.fn()
+    root.$modal.show(Content, {}, {}, {}, { closed })
+    await settle()
+
+    root.$modal.hideAll()
+    await settle()
+
+    expect(closed).toHaveBeenCalled()
+  })
+})

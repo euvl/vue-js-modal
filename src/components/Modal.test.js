@@ -1,0 +1,454 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import {
+  createModalVue,
+  mountModal,
+  setViewport,
+  settle,
+  keyup
+} from '../__tests__/helpers'
+
+const localVue = createModalVue()
+const wrappers = []
+
+const open = async (propsData, mountOptions) => {
+  const wrapper = mountModal(localVue, propsData, mountOptions)
+  wrappers.push(wrapper)
+  return wrapper
+}
+
+const $modal = () => localVue.prototype.$modal
+
+const mouse = (target, type, clientX, clientY) =>
+  target.dispatchEvent(
+    new MouseEvent(type, { clientX, clientY, bubbles: true, cancelable: true })
+  )
+
+beforeEach(() => setViewport(1000, 800))
+
+afterEach(() => {
+  while (wrappers.length) wrappers.pop().destroy()
+  document.body.className = ''
+})
+
+describe('opening and closing', () => {
+  it('renders nothing until shown', async () => {
+    const wrapper = await open()
+    expect(wrapper.find('.vm--container').exists()).toBe(false)
+  })
+
+  it('show(name, params) runs before-open → opened and renders an accessible dialog', async () => {
+    const wrapper = await open({}, { slots: { default: '<p>Hello</p>' } })
+
+    $modal().show('test', { id: 7 })
+    await settle()
+
+    const [beforeOpen] = wrapper.emitted('before-open')[0]
+    expect(beforeOpen).toMatchObject({
+      name: 'test',
+      state: 'before-open',
+      params: { id: 7 }
+    })
+    expect(typeof beforeOpen.cancel).toBe('function')
+
+    const [opened] = wrapper.emitted('opened')[0]
+    expect(opened.state).toBe('opened')
+    expect(opened.ref).toBe(wrapper.find('.vm--modal').element)
+
+    const dialog = wrapper.find('[role="dialog"]')
+    expect(dialog.attributes('aria-modal')).toBe('true')
+    expect(dialog.text()).toBe('Hello')
+    expect(wrapper.find('.vm--overlay').attributes('data-modal')).toBe('test')
+  })
+
+  it('hide(name, params) runs before-close → closed and unmounts the container', async () => {
+    const wrapper = await open()
+    $modal().show('test')
+    await settle()
+
+    $modal().hide('test', { reason: 'done' })
+    await settle()
+
+    expect(wrapper.emitted('before-close')[0][0]).toMatchObject({
+      state: 'before-close',
+      params: { reason: 'done' }
+    })
+    expect(wrapper.emitted('closed')[0][0].state).toBe('closed')
+    expect(wrapper.find('.vm--container').exists()).toBe(false)
+    expect(wrapper.vm.visible).toBe(false)
+  })
+
+  it('toggle(name) flips the state', async () => {
+    const wrapper = await open()
+
+    $modal().toggle('test')
+    await settle()
+    expect(wrapper.vm.visible).toBe(true)
+
+    $modal().toggle('test')
+    await settle()
+    expect(wrapper.vm.visible).toBe(false)
+  })
+
+  it('ignores events for other names and repeated show()', async () => {
+    const wrapper = await open()
+
+    $modal().show('other')
+    await settle()
+    expect(wrapper.vm.visible).toBe(false)
+
+    $modal().show('test')
+    $modal().show('test')
+    await settle()
+    expect(wrapper.emitted('before-open')).toHaveLength(1)
+  })
+
+  it('before-open can be cancelled', async () => {
+    const wrapper = await open(
+      {},
+      { listeners: { 'before-open': event => event.cancel() } }
+    )
+
+    $modal().show('test')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(false)
+    expect(wrapper.emitted('opened')).toBeUndefined()
+  })
+
+  it('before-close can be cancelled', async () => {
+    const wrapper = await open(
+      {},
+      { listeners: { 'before-close': event => event.cancel() } }
+    )
+    $modal().show('test')
+    await settle()
+
+    $modal().hide('test')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(true)
+    expect(wrapper.emitted('closed')).toBeUndefined()
+  })
+
+  it('renders the top-right slot inside the overlay', async () => {
+    const wrapper = await open(
+      {},
+      { slots: { 'top-right': '<button class="x">×</button>' } }
+    )
+    $modal().show('test')
+    await settle()
+
+    expect(wrapper.find('.vm--overlay .vm--top-right-slot .x').exists()).toBe(
+      true
+    )
+  })
+
+  it('applies classes and string styles to the modal', async () => {
+    const wrapper = await open({
+      classes: 'custom',
+      styles: 'background-color:red'
+    })
+    $modal().show('test')
+    await settle()
+
+    const modal = wrapper.find('.vm--modal')
+    expect(modal.classes()).toContain('custom')
+    expect(modal.element.style.backgroundColor).toBe('red')
+  })
+
+  it('stops listening after destroy', async () => {
+    const wrapper = await open()
+    wrapper.destroy()
+    wrappers.pop()
+
+    expect(() => $modal().show('test')).not.toThrow()
+    expect(() => window.dispatchEvent(new Event('resize'))).not.toThrow()
+  })
+
+  // toggle() compares against `visible`, which stays true for the whole
+  // leave transition, so a show() right after hide() is dropped.
+  it.fails(
+    'BUG: show() during the closing transition re-opens the modal',
+    async () => {
+      const wrapper = await open()
+      $modal().show('test')
+      await settle()
+
+      $modal().hide('test')
+      $modal().show('test')
+      await settle()
+
+      expect(wrapper.vm.visible).toBe(true)
+    }
+  )
+})
+
+describe('closing by the user', () => {
+  it('closes on overlay click', async () => {
+    const wrapper = await open()
+    $modal().show('test')
+    await settle()
+
+    await wrapper.find('.vm--overlay').trigger('click')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(false)
+  })
+
+  it('does not close on clicks inside the modal', async () => {
+    const wrapper = await open()
+    $modal().show('test')
+    await settle()
+
+    await wrapper.find('.vm--modal').trigger('click')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(true)
+  })
+
+  it('closes on Escape', async () => {
+    const wrapper = await open()
+    $modal().show('test')
+    await settle()
+
+    keyup(window, 27, 'Escape')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(false)
+  })
+
+  it('ignores overlay clicks and Escape when clickToClose is false', async () => {
+    const wrapper = await open({ clickToClose: false })
+    $modal().show('test')
+    await settle()
+
+    await wrapper.find('.vm--overlay').trigger('click')
+    keyup(window, 27, 'Escape')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(true)
+  })
+
+  // Every modal listens on window, so one Escape closes the whole stack.
+  it.fails(
+    'BUG: Escape closes only the top-most of stacked modals',
+    async () => {
+      const bottom = await open({ name: 'bottom' })
+      const top = await open({ name: 'top' })
+      $modal().show('bottom')
+      await settle()
+      $modal().show('top')
+      await settle()
+
+      keyup(window, 27, 'Escape')
+      await settle()
+
+      expect(top.vm.visible).toBe(false)
+      expect(bottom.vm.visible).toBe(true)
+    }
+  )
+})
+
+describe('scrollable', () => {
+  it('locks body scroll while open', async () => {
+    await open({ scrollable: true, height: 'auto' })
+
+    $modal().show('test')
+    await settle()
+    expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
+
+    $modal().hide('test')
+    await settle()
+    expect(document.body.classList.contains('vm--block-scroll')).toBe(false)
+  })
+
+  it('adds the scrollable container class only with height: auto', async () => {
+    const wrapper = await open({ scrollable: true, height: 'auto' })
+    $modal().show('test')
+    await settle()
+    expect(wrapper.find('.vm--container').classes()).toContain('scrollable')
+  })
+
+  it('warns when scrollable is used without height: auto', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await open({ scrollable: true })
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('scrollable'))
+  })
+
+  it.fails('BUG: a cancelled before-close keeps the scroll lock', async () => {
+    await open(
+      { scrollable: true, height: 'auto' },
+      { listeners: { 'before-close': event => event.cancel() } }
+    )
+    $modal().show('test')
+    await settle()
+
+    $modal().hide('test')
+    await settle()
+
+    expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
+  })
+
+  it.fails(
+    "BUG: destroying an unrelated modal keeps another modal's scroll lock",
+    async () => {
+      await open({ name: 'a', scrollable: true, height: 'auto' })
+      const other = await open({ name: 'b' })
+      $modal().show('a')
+      await settle()
+
+      other.destroy()
+      wrappers.splice(wrappers.indexOf(other), 1)
+
+      expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
+    }
+  )
+})
+
+describe('reset', () => {
+  const growAndReopen = async wrapper => {
+    $modal().show('test')
+    await settle()
+    wrapper.vm.onModalResize({
+      size: { width: 700, height: 400 },
+      direction: 'vue-modal-bottomRight',
+      dimGrowth: { width: 100, height: 100 }
+    })
+    wrapper.vm.shiftLeft = 30
+    $modal().hide('test')
+    await settle()
+    $modal().show('test')
+    await settle()
+  }
+
+  it('restores the initial size and position on every open when set', async () => {
+    const wrapper = await open({ reset: true, width: '50%' })
+    await growAndReopen(wrapper)
+
+    expect(wrapper.vm.modal).toMatchObject({ width: 50, widthType: '%' })
+    expect(wrapper.vm.shiftLeft).toBe(0)
+  })
+
+  it('keeps the user-resized size otherwise', async () => {
+    const wrapper = await open({ width: '50%' })
+    await growAndReopen(wrapper)
+
+    expect(wrapper.vm.modal).toMatchObject({ width: 700, widthType: 'px' })
+    expect(wrapper.vm.shiftLeft).toBe(30)
+  })
+})
+
+describe('draggable', () => {
+  it('moves the modal with the pointer and stops on mouseup', async () => {
+    const wrapper = await open({ draggable: true })
+    $modal().show('test')
+    await settle()
+    const modal = wrapper.find('.vm--modal').element
+
+    mouse(modal, 'mousedown', 100, 100)
+    mouse(document, 'mousemove', 150, 130)
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([50, 30])
+
+    mouse(document, 'mouseup', 150, 130)
+    mouse(document, 'mousemove', 400, 400)
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([50, 30])
+  })
+
+  it('clamps into the window on drop', async () => {
+    const wrapper = await open({ draggable: true })
+    $modal().show('test')
+    await settle()
+    const modal = wrapper.find('.vm--modal').element
+
+    mouse(modal, 'mousedown', 0, 0)
+    mouse(document, 'mousemove', 5000, 5000)
+    mouse(document, 'mouseup', 5000, 5000)
+
+    expect(wrapper.vm.position).toEqual({ left: 400, top: 500 })
+  })
+
+  it('only drags from the selector handle when draggable is a string', async () => {
+    const wrapper = await open(
+      { draggable: '.handle' },
+      {
+        slots: {
+          default: '<div class="handle">drag</div><div class="body">x</div>'
+        }
+      }
+    )
+    $modal().show('test')
+    await settle()
+
+    mouse(wrapper.find('.body').element, 'mousedown', 0, 0)
+    mouse(document, 'mousemove', 50, 50)
+    expect(wrapper.vm.shiftLeft).toBe(0)
+
+    mouse(wrapper.find('.handle').element, 'mousedown', 0, 0)
+    mouse(document, 'mousemove', 50, 50)
+    expect(wrapper.vm.shiftLeft).toBe(50)
+    mouse(document, 'mouseup', 50, 50)
+  })
+
+  it('does not start a drag from form inputs', async () => {
+    const wrapper = await open(
+      { draggable: true },
+      { slots: { default: '<input class="field" />' } }
+    )
+    $modal().show('test')
+    await settle()
+
+    mouse(wrapper.find('.field').element, 'mousedown', 0, 0)
+    mouse(document, 'mousemove', 50, 50)
+
+    expect(wrapper.vm.shiftLeft).toBe(0)
+  })
+})
+
+describe('focusTrap', () => {
+  it('focuses the first focusable element once opened', async () => {
+    const wrapper = await open(
+      { focusTrap: true },
+      {
+        slots: { default: '<button class="first">a</button><button>b</button>' }
+      }
+    )
+    $modal().show('test')
+    await settle()
+
+    expect(document.activeElement).toBe(wrapper.find('.first').element)
+  })
+
+  it('blurs whatever was focused before opening', async () => {
+    const outside = document.createElement('input')
+    document.body.appendChild(outside)
+    outside.focus()
+    await open()
+
+    $modal().show('test')
+    await settle()
+
+    expect(document.activeElement).not.toBe(outside)
+    outside.remove()
+  })
+
+  it.fails(
+    'BUG: restores focus to the previously focused element on close',
+    async () => {
+      const trigger = document.createElement('button')
+      document.body.appendChild(trigger)
+      trigger.focus()
+      await open(
+        { focusTrap: true },
+        { slots: { default: '<button>x</button>' } }
+      )
+
+      $modal().show('test')
+      await settle()
+      $modal().hide('test')
+      await settle()
+
+      expect(document.activeElement).toBe(trigger)
+      trigger.remove()
+    }
+  )
+})

@@ -1,0 +1,167 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import Resizer from './Resizer.vue'
+import { setViewport } from '../__tests__/helpers'
+
+const ALL_EDGES = ['r', 'br', 'b', 'bl', 'l', 'tl', 't', 'tr']
+
+let wrapper
+let modalEl
+
+/**
+ * Mounts the resizer inside a 600x300 "modal" element at offset (200, 250),
+ * mirroring how Modal renders it.
+ */
+const mountResizer = (propsData = {}) => {
+  modalEl = document.createElement('div')
+  modalEl.style.width = '600px'
+  modalEl.style.height = '300px'
+  Object.defineProperty(modalEl, 'offsetLeft', { value: 200 })
+  Object.defineProperty(modalEl, 'offsetTop', { value: 250 })
+  const slot = document.createElement('div')
+  modalEl.appendChild(slot)
+  document.body.appendChild(modalEl)
+
+  wrapper = mount(Resizer, {
+    attachTo: slot,
+    propsData: {
+      viewportWidth: 1000,
+      viewportHeight: 800,
+      resizeEdges: ALL_EDGES,
+      ...propsData
+    }
+  })
+  return wrapper
+}
+
+const mouse = (target, type, clientX, clientY) =>
+  target.dispatchEvent(
+    new MouseEvent(type, { clientX, clientY, bubbles: true, cancelable: true })
+  )
+
+/** Press on a handle at (x0, y0), move to (x1, y1); returns emitted payload. */
+const drag = (handle, [x0, y0], [x1, y1]) => {
+  mouse(wrapper.find(`.vue-modal-${handle}`).element, 'mousedown', x0, y0)
+  mouse(window, 'mousemove', x1, y1)
+  const events = wrapper.emitted('resize') || []
+  return events[events.length - 1]?.[0]
+}
+
+beforeEach(() => setViewport(1000, 800))
+
+afterEach(() => {
+  mouse(window, 'mouseup', 0, 0)
+  wrapper.destroy()
+  modalEl.remove()
+})
+
+describe('Resizer', () => {
+  it('renders one handle per enabled edge', () => {
+    mountResizer({ resizeEdges: ['r', 'b', 'br'] })
+    const handles = [...wrapper.element.children].map(el => el.classList[0])
+    expect(handles.sort()).toEqual(
+      ['vue-modal-bottom', 'vue-modal-bottomRight', 'vue-modal-right'].sort()
+    )
+  })
+
+  it('shows the corner indicator unless disabled', () => {
+    mountResizer()
+    expect(wrapper.find('#vue-modal-triangle').exists()).toBe(true)
+    wrapper.destroy()
+    modalEl.remove()
+
+    mountResizer({ resizeIndicator: false })
+    expect(wrapper.find('#vue-modal-triangle').exists()).toBe(false)
+  })
+
+  // right/bottom edges follow the pointer's absolute position;
+  // left/top edges grow by the pointer delta.
+  it.each([
+    ['right', [800, 400], [850, 400], { width: 650, height: 300 }],
+    ['bottom', [500, 550], [500, 600], { width: 600, height: 350 }],
+    ['bottomRight', [800, 550], [850, 600], { width: 650, height: 350 }],
+    ['left', [200, 400], [150, 400], { width: 650, height: 300 }],
+    ['top', [500, 250], [500, 200], { width: 600, height: 350 }],
+    ['topLeft', [200, 250], [150, 200], { width: 650, height: 350 }],
+    ['topRight', [800, 250], [850, 200], { width: 650, height: 350 }],
+    ['bottomLeft', [200, 550], [150, 600], { width: 650, height: 350 }]
+  ])('dragging %s from %j to %j resizes to %j', (handle, from, to, size) => {
+    mountResizer()
+    const event = drag(handle, from, to)
+
+    expect(event.size).toEqual(size)
+    expect(event.direction).toBe(`vue-modal-${handle}`)
+    expect(event.dimGrowth).toEqual({
+      width: size.width - 600,
+      height: size.height - 300
+    })
+    expect(modalEl.style.width).toBe(`${size.width}px`)
+    expect(modalEl.style.height).toBe(`${size.height}px`)
+  })
+
+  it('clamps to min / max', () => {
+    mountResizer({ minWidth: 500, maxHeight: 320 })
+
+    expect(drag('right', [800, 400], [300, 400]).size.width).toBe(500)
+    mouse(window, 'mouseup', 0, 0)
+    expect(drag('bottom', [500, 550], [500, 790]).size.height).toBe(320)
+  })
+
+  it('clamps to the window size', () => {
+    mountResizer()
+    setViewport(700, 800)
+    expect(drag('right', [800, 400], [950, 400]).size.width).toBe(700)
+  })
+
+  it('ignores pointer positions outside the viewport', () => {
+    mountResizer()
+    mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
+    mouse(window, 'mousemove', 1200, 400)
+    mouse(window, 'mousemove', 800, -5)
+
+    expect(wrapper.emitted('resize')).toBeUndefined()
+  })
+
+  it('stops on mouseup and emits resize-stop with the final size', () => {
+    mountResizer()
+    drag('right', [800, 400], [850, 400])
+    mouse(window, 'mouseup', 850, 400)
+    mouse(window, 'mousemove', 900, 400)
+
+    expect(wrapper.emitted('resize')).toHaveLength(1)
+    expect(wrapper.emitted('resize-stop')[0][0].size).toEqual({
+      width: 650,
+      height: 300
+    })
+    expect(wrapper.vm.clicked).toBe(false)
+  })
+
+  // Destroying the modal mid-drag (e.g. it is hidden programmatically)
+  // leaves the window listeners attached; every mousemove then throws
+  // "Cannot read properties of null (reading 'style')" until mouseup.
+  it.fails('BUG: removes window listeners if destroyed mid-drag', () => {
+    mountResizer()
+    const remove = vi.spyOn(window, 'removeEventListener')
+    mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
+
+    wrapper.destroy()
+
+    expect(remove).toHaveBeenCalledWith(
+      'mousemove',
+      wrapper.vm.mousemove,
+      false
+    )
+  })
+
+  it.fails('BUG: supports touch input', () => {
+    mountResizer()
+    const handle = wrapper.find('.vue-modal-right').element
+    handle.dispatchEvent(
+      new TouchEvent('touchstart', {
+        bubbles: true,
+        touches: [{ clientX: 800, clientY: 400, target: handle, identifier: 0 }]
+      })
+    )
+    expect(wrapper.vm.clicked).toBe(true)
+  })
+})
