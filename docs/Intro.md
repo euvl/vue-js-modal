@@ -45,7 +45,8 @@ this.$modal.show(
   component,
   component_properties,
   modal_properties,
-  modal_events
+  modal_events,
+  component_slots
 )
 ```
 
@@ -53,6 +54,7 @@ this.$modal.show(
 - `component_properties` - any properties that are used within the `component_definition`
 - `modal_properties` -modal component properties (see Properties section)
 - `modal_events` - modal event handlers (see Events section)
+- `component_slots` - slots for the component: VNodes, or functions of the slot scope
 
 Using **imported** component definition:
 

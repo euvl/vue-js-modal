@@ -45,9 +45,9 @@ export default {
     add(
       component,
       componentAttrs = {},
-      componentSlots = {},
       modalAttrs = {},
-      modalListeners = {}
+      modalListeners = {},
+      componentSlots = {}
     ) {
       const id = generateId()
       const name = modalAttrs.name || PREFIX + id

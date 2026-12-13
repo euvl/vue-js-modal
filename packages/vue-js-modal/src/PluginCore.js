@@ -14,12 +14,18 @@ const PluginCore = (Vue, options = {}) => {
     subscription.$emit('toggle', name, true, params)
   }
 
+  /**
+   * show(component, componentProps, modalProps, modalEvents, componentSlots)
+   *
+   * The argument order matches the published 2.0.x API; componentSlots was
+   * added last so existing calls keep working.
+   */
   const showDynamicModal = (
     component,
     componentProps,
-    componentSlots,
     modalProps = {},
-    modalEvents
+    modalEvents,
+    componentSlots
   ) => {
     const container = context.root?.__modalContainer
     const defaults = options.dynamicDefaults || {}
@@ -27,9 +33,9 @@ const PluginCore = (Vue, options = {}) => {
     container?.add(
       component,
       componentProps,
-      componentSlots,
       { ...defaults, ...modalProps },
-      modalEvents
+      modalEvents,
+      componentSlots
     )
   }
 

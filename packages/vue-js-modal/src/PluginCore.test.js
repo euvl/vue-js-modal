@@ -75,14 +75,14 @@ describe('PluginCore', () => {
       core.context.root = { __modalContainer: { add } }
       const listeners = { closed: () => {} }
 
-      core.show(component, { p: 1 }, { s: 1 }, { height: 200 }, listeners)
+      core.show(component, { p: 1 }, { height: 200 }, listeners, { s: 1 })
 
       expect(add).toHaveBeenCalledWith(
         component,
         { p: 1 },
-        { s: 1 },
         { draggable: true, height: 200 },
-        listeners
+        listeners,
+        { s: 1 }
       )
     }
   )

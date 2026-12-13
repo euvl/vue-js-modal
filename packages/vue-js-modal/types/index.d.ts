@@ -14,9 +14,9 @@ declare interface VModal {
   show(
     component: typeof Vue | ComponentOptions<Vue> | AsyncComponent,
     componentProps?: object,
-    componentSlots?: object,
     modalProps?: object,
-    modalEvents?: object
+    modalEvents?: object,
+    componentSlots?: object
   ): void
   hide(name: string, params?: object): void
   hideAll(): void

@@ -14,3 +14,13 @@ const vm = new Vue({
 vm.$modal.show("awesome-modal");
 vm.$modal.hide("awesome-modal", { customeEvent: "customEventParam" });
 vm.$modal.toggle("awesome-modal");
+
+// Dynamic modals: (component, props, modalProps, events, slots)
+vm.$modal.show({ template: "<div/>" }, { text: "hi" }, { height: "auto" });
+vm.$modal.show(
+  { template: "<div/>" },
+  {},
+  { name: "dynamic" },
+  { closed: () => {} },
+  { default: () => [] }
+);

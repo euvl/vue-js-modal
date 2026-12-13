@@ -49,7 +49,7 @@ describe('dynamic modals', () => {
 
   it('generates a unique name unless one is given', async () => {
     root.$modal.show(Content)
-    root.$modal.show(Content, {}, {}, { name: 'named' })
+    root.$modal.show(Content, {}, { name: 'named' })
     await settle()
 
     const [first, second] = containerModals()
@@ -57,8 +57,25 @@ describe('dynamic modals', () => {
     expect(second.modalAttrs.name).toBe('named')
   })
 
+  // 2.0.1 contract: show(component, props, modalProps, events). An
+  // unreleased change had moved modalProps to 4th place.
+  it('takes modal props as the 3rd argument, like 2.0.1', async () => {
+    root.$modal.show(
+      Content,
+      { text: 'hi' },
+      { name: 'compat', height: 'auto' }
+    )
+    await settle()
+
+    expect(containerModals()[0].modalAttrs).toMatchObject({
+      name: 'compat',
+      height: 'auto'
+    })
+    expect(document.querySelector('.text').textContent).toBe('hi')
+  })
+
   it('merges dynamicDefaults under per-call modal props', async () => {
-    root.$modal.show(Content, {}, {}, { width: 300 })
+    root.$modal.show(Content, {}, { width: 300 })
     await settle()
 
     expect(containerModals()[0].modalAttrs).toMatchObject({
@@ -69,7 +86,7 @@ describe('dynamic modals', () => {
 
   it('forwards modal events to the caller', async () => {
     const opened = vi.fn()
-    root.$modal.show(Content, {}, {}, {}, { opened })
+    root.$modal.show(Content, {}, {}, { opened })
     await settle()
 
     expect(opened).toHaveBeenCalledWith(
@@ -77,9 +94,11 @@ describe('dynamic modals', () => {
     )
   })
 
-  it('renders scoped slots passed as functions', async () => {
+  it('renders scoped slots passed as functions (5th argument)', async () => {
     root.$modal.show(
       Content,
+      {},
+      {},
       {},
       {
         footer: ({ answer }) => root.$createElement('i', `answer ${answer}`)
@@ -92,7 +111,7 @@ describe('dynamic modals', () => {
 
   it('closes and removes itself when the component emits "close"', async () => {
     const beforeClose = vi.fn()
-    root.$modal.show(Content, {}, {}, {}, { 'before-close': beforeClose })
+    root.$modal.show(Content, {}, {}, { 'before-close': beforeClose })
     await settle()
 
     document.querySelector('.content .close').click()
@@ -106,7 +125,7 @@ describe('dynamic modals', () => {
   })
 
   it('survives being re-shown while it is closing', async () => {
-    root.$modal.show(Content, {}, {}, { name: 'dyn' })
+    root.$modal.show(Content, {}, { name: 'dyn' })
     await settle()
 
     root.$modal.hide('dyn')
@@ -130,7 +149,7 @@ describe('dynamic modals', () => {
 
   it('hideAll() runs the normal close lifecycle', async () => {
     const closed = vi.fn()
-    root.$modal.show(Content, {}, {}, {}, { closed })
+    root.$modal.show(Content, {}, {}, { closed })
     await settle()
 
     root.$modal.hideAll()
