@@ -17,7 +17,10 @@ const mountDialog = (props = {}) => {
   wrapper = mount(Dialog, {
     props,
     attachTo: mountPoint(),
-    global: { plugins: [modalVue.plugin], stubs: { transition: false } }
+    global: {
+      plugins: [modalVue.plugin],
+      stubs: { transition: false, teleport: true }
+    }
   })
   return wrapper
 }
@@ -35,7 +38,10 @@ describe('Dialog', () => {
       mount(Dialog, {
         props: name ? { name } : {},
         attachTo: mountPoint(),
-        global: { plugins: [modalVue.plugin], stubs: { transition: false } }
+        global: {
+          plugins: [modalVue.plugin],
+          stubs: { transition: false, teleport: true }
+        }
       })
     const plain = mountNamed()
     const confirm = mountNamed('confirm')

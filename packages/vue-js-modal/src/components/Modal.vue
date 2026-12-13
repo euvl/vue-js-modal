@@ -1,55 +1,61 @@
 <template>
-  <div v-if="visible" :class="containerClass">
-    <transition
-      :name="overlayTransition || DEFAULT_TRANSITION"
-      @before-enter="overlayState = TransitionState.Entering"
-      @after-enter="overlayState = TransitionState.Enter"
-      @before-leave="overlayState = TransitionState.Leaving"
-      @after-leave="overlayState = TransitionState.Leave"
-    >
-      <div
-        v-if="visibility.overlay"
-        class="vm--overlay"
-        :data-modal="name"
-        @click.self.stop="onOverlayClick"
+  <Teleport
+    v-if="visible"
+    :to="typeof teleport === 'string' ? teleport : 'body'"
+    :disabled="teleport === false"
+  >
+    <div v-bind="$attrs" :class="containerClass">
+      <transition
+        :name="overlayTransition || DEFAULT_TRANSITION"
+        @before-enter="overlayState = TransitionState.Entering"
+        @after-enter="overlayState = TransitionState.Enter"
+        @before-leave="overlayState = TransitionState.Leaving"
+        @after-leave="overlayState = TransitionState.Leave"
       >
-        <div class="vm--top-right-slot">
-          <slot name="top-right" />
+        <div
+          v-if="visibility.overlay"
+          class="vm--overlay"
+          :data-modal="name"
+          @click.self.stop="onOverlayClick"
+        >
+          <div class="vm--top-right-slot">
+            <slot name="top-right" />
+          </div>
         </div>
-      </div>
-    </transition>
-    <transition
-      :name="transition || DEFAULT_TRANSITION"
-      @before-enter="modalState = TransitionState.Entering"
-      @after-enter="afterModalEnter"
-      @before-leave="beforeModalLeave"
-      @after-leave="modalState = TransitionState.Leave"
-    >
-      <div
-        v-if="visibility.modal"
-        ref="dialog"
-        :class="['vm--modal', classes]"
-        :style="modalStyle"
-        role="dialog"
-        aria-modal="true"
+      </transition>
+      <transition
+        :name="transition || DEFAULT_TRANSITION"
+        @before-enter="modalState = TransitionState.Entering"
+        @after-enter="afterModalEnter"
+        @before-leave="beforeModalLeave"
+        @after-leave="modalState = TransitionState.Leave"
       >
-        <slot />
-        <Resizer
-          v-if="resizable && !isAutoHeight && !isAutoWidth"
-          :min-width="minWidth"
-          :min-height="minHeight"
-          :max-width="maxWidth"
-          :max-height="maxHeight"
-          :viewport="viewport"
-          :width="trueModalWidth"
-          :height="trueModalHeight"
-          :resize-indicator="resizeIndicator"
-          :resize-edges="resizeEdges"
-          @resize="onModalResize"
-        />
-      </div>
-    </transition>
-  </div>
+        <div
+          v-if="visibility.modal"
+          ref="dialog"
+          :class="['vm--modal', classes]"
+          :style="modalStyle"
+          role="dialog"
+          aria-modal="true"
+        >
+          <slot />
+          <Resizer
+            v-if="resizable && !isAutoHeight && !isAutoWidth"
+            :min-width="minWidth"
+            :min-height="minHeight"
+            :max-width="maxWidth"
+            :max-height="maxHeight"
+            :viewport="viewport"
+            :width="trueModalWidth"
+            :height="trueModalHeight"
+            :resize-indicator="resizeIndicator"
+            :resize-edges="resizeEdges"
+            @resize="onModalResize"
+          />
+        </div>
+      </transition>
+    </div>
+  </Teleport>
 </template>
 
 <script>
@@ -111,10 +117,17 @@ import { ModalRegistryKey } from '../keys'
 import { useViewport } from '../composables/useViewport'
 import { useDraggable } from '../composables/useDraggable'
 
-defineOptions({ name: 'VueJsModal' })
+// Attributes go on the container (the root is a <Teleport>)
+defineOptions({ name: 'VueJsModal', inheritAttrs: false })
 
 const props = defineProps({
   name: { type: String, required: true },
+  /**
+   * Where the modal renders: a CSS selector (default "body"), so parents
+   * with transform, filter or overflow do not clip or misplace it. false
+   * renders it in place.
+   */
+  teleport: { type: [String, Boolean], default: 'body' },
   resizable: { type: Boolean, default: false },
   resizeEdges: {
     type: Array,

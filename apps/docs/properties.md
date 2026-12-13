@@ -12,6 +12,14 @@ Name of the modal, it is required property.
 
 ---
 
+#### `teleport: String | Boolean` `default: "body"`
+
+Where the modal is rendered, as a CSS selector. By default it goes to the end of `<body>`, so a parent with `transform`, `filter` or `overflow: hidden` can't clip or misplace it. `false` renders it where it is declared.
+
+Attributes such as `class` on `<modal>` go to its container (`.vm--container`).
+
+---
+
 #### `resizable: Boolean`
 
 Enables resizing of the modal.
@@ -29,7 +37,7 @@ Can contain an array with the edges on which you want the modal to be able to re
 | b      | bottom       |
 | bl     | bottom left  |
 | l      | left         |
-| t      | top left     |
+| tl     | top left     |
 | t      | top          |
 | tr     | top right    |
 

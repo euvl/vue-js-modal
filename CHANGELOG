@@ -11,6 +11,7 @@ Migrating from 2.x:
 * Inline `template:` components in `$modal.show()` need Vue's full build; use SFCs or render functions instead
 * Escape and overlay clicks close that modal only, not every modal sharing its name
 * `ResizeObserver` is required (no polyfill is bundled)
+* Modals render at the end of `<body>` (`<Teleport>`). Styles that relied on the modal being inside its parent need `:teleport="false"` or a global selector
 
 Added:
 
@@ -21,6 +22,7 @@ Added:
 * `$modal.isOpen(name)`; counts a dynamic modal from the moment it is shown
 * `<v-dialog name="...">` for several dialogs (default name is still `"dialog"`)
 * A template ref on `<Modal>` exposes `toggle(open, params)` and `isOpen`
+* `teleport` prop: a CSS selector, or `false` to render in place
 
 Changed:
 

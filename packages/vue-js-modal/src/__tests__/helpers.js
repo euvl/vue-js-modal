@@ -82,6 +82,6 @@ export const mountModal = (
     props: { name: 'test', ...toListenerProps(listeners), ...props },
     global: {
       plugins: [modalVue.plugin],
-      stubs: { transition: false }
+      stubs: { transition: false, teleport: true }
     }
   })

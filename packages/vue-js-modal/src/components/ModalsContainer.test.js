@@ -70,7 +70,7 @@ describe('dynamic modals', () => {
     root.$modal.show(Content, { text: 'hello' })
     await settle()
 
-    const modal = document.querySelector('#modals-container .vm--modal')
+    const modal = document.querySelector('.vm--modal')
     expect(modal.querySelector('.text').textContent).toBe('hello')
     expect(containerModals()).toHaveLength(1)
   })

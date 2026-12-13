@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import Modal from './Modal.vue'
 import {
   createModalVue,
   mountModal,
+  mountPoint,
   setViewport,
   settle,
   keyup
@@ -582,9 +585,9 @@ describe('draggable', () => {
     const wrapper = await open({ draggable: false })
     $modal().show('test')
     await settle()
-    const modal = wrapper.find('.vm--modal').element
+    // Looked up each time: the teleport stub re-renders the modal
     const drag = (dx, dy) => {
-      mouse(modal, 'mousedown', 100, 100)
+      mouse(wrapper.find('.vm--modal').element, 'mousedown', 100, 100)
       mouse(document, 'mousemove', 100 + dx, 100 + dy)
       mouse(document, 'mouseup', 100 + dx, 100 + dy)
     }
@@ -798,5 +801,67 @@ describe('focusTrap', () => {
 
     expect(document.activeElement).toBe(trigger)
     trigger.remove()
+  })
+})
+
+describe('teleport', () => {
+  const mountReal = (props = {}, attrs = {}) => {
+    const wrapper = mount(Modal, {
+      attachTo: mountPoint(),
+      props: { name: 'test', ...props },
+      attrs,
+      global: { plugins: [modalVue.plugin], stubs: { transition: false } }
+    })
+    wrappers.push(wrapper)
+    return wrapper
+  }
+
+  it('renders into <body> by default, outside the parent', async () => {
+    const wrapper = mountReal({}, { class: 'mine', 'data-test': 'x' })
+    $modal().show('test')
+    await settle()
+
+    const container = document.querySelector('.vm--container')
+    expect(container.parentElement).toBe(document.body)
+    expect(wrapper.element.parentElement.contains(container)).toBe(false)
+    // Attributes land on the container
+    expect(container.classList.contains('mine')).toBe(true)
+    expect(container.dataset.test).toBe('x')
+  })
+
+  it('renders into a selector, or in place with teleport=false', async () => {
+    const target = document.createElement('section')
+    target.id = 'modals'
+    document.body.appendChild(target)
+
+    mountReal({ name: 'a', teleport: '#modals' })
+    const inPlace = mountReal({ name: 'b', teleport: false })
+    $modal().show('a')
+    $modal().show('b')
+    await settle()
+
+    expect(target.querySelector('.vm--container')).not.toBeNull()
+    expect(
+      inPlace.element.parentElement.querySelector('.vm--container')
+    ).not.toBeNull()
+    target.remove()
+  })
+
+  it('opens, drags and closes through the teleport', async () => {
+    const closed = vi.fn()
+    mountReal({ draggable: true, onClosed: closed })
+    $modal().show('test')
+    await settle()
+    const modal = document.querySelector('.vm--modal')
+
+    mouse(modal, 'mousedown', 100, 100)
+    mouse(document, 'mousemove', 140, 120)
+    mouse(document, 'mouseup', 140, 120)
+    expect(modal.style.left).not.toBe('')
+
+    $modal().hide('test')
+    await settle()
+    expect(document.querySelector('.vm--container')).toBeNull()
+    expect(closed).toHaveBeenCalledTimes(1)
   })
 })
