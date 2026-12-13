@@ -204,7 +204,10 @@ export default {
   },
   data() {
     return {
+      /* Whether the container is rendered (true until leave transitions end) */
       visible: false,
+      /* Requested state: flips as soon as an open/close is accepted */
+      isOpen: false,
 
       visibility: {
         modal: false,
@@ -430,6 +433,7 @@ export default {
 
     isComponentReadyToBeDestroyed() {
       return (
+        !this.isOpen &&
         this.overlayTransitionState === TransitionState.Leave &&
         this.modalTransitionState === TransitionState.Leave
       )
@@ -510,6 +514,11 @@ export default {
     afterModalTransitionLeave() {
       this.modalTransitionState = TransitionState.Leave
 
+      /* Re-opened before the leave transition finished: not closed. */
+      if (this.isOpen) {
+        return
+      }
+
       const event = this.createModalEvent({
         state: 'closed'
       })
@@ -519,7 +528,7 @@ export default {
 
     onToggle(name, state, params) {
       if (this.name === name) {
-        const nextState = typeof state === 'undefined' ? !this.visible : state
+        const nextState = typeof state === 'undefined' ? !this.isOpen : state
 
         this.toggle(nextState, params)
       }
@@ -675,6 +684,7 @@ export default {
         lockScroll(this)
       }
 
+      this.isOpen = true
       pushOpenModal(this)
       /**
        * Need to unfocus previously focused element, otherwise
@@ -708,6 +718,7 @@ export default {
         return
       }
 
+      this.isOpen = false
       unlockScroll(this)
       removeOpenModal(this)
 
@@ -715,9 +726,7 @@ export default {
     },
 
     toggle(isOpening, params) {
-      const { visible } = this
-
-      if (visible === isOpening) {
+      if (this.isOpen === isOpening) {
         return
       }
 

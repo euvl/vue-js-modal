@@ -105,6 +105,18 @@ describe('dynamic modals', () => {
     expect(document.querySelector('.content')).toBeNull()
   })
 
+  it('survives being re-shown while it is closing', async () => {
+    root.$modal.show(Content, {}, {}, { name: 'dyn' })
+    await settle()
+
+    root.$modal.hide('dyn')
+    root.$modal.show('dyn')
+    await settle(12)
+
+    expect(containerModals()).toHaveLength(1)
+    expect(document.querySelector('.content')).not.toBeNull()
+  })
+
   it('hideAll() removes every dynamic modal', async () => {
     root.$modal.show(Content)
     root.$modal.show(Content)

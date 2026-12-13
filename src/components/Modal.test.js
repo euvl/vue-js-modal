@@ -165,22 +165,26 @@ describe('opening and closing', () => {
     expect(() => window.dispatchEvent(new Event('resize'))).not.toThrow()
   })
 
-  // toggle() compares against `visible`, which stays true for the whole
-  // leave transition, so a show() right after hide() is dropped.
-  it.fails(
-    'BUG: show() during the closing transition re-opens the modal',
-    async () => {
-      const wrapper = await open()
-      $modal().show('test')
-      await settle()
+  it('show() during the closing transition re-opens the modal', async () => {
+    const wrapper = await open()
+    $modal().show('test')
+    await settle()
 
-      $modal().hide('test')
-      $modal().show('test')
-      await settle()
+    $modal().hide('test')
+    $modal().show('test')
+    await settle(12)
 
-      expect(wrapper.vm.visible).toBe(true)
-    }
-  )
+    expect(wrapper.vm.visible).toBe(true)
+    expect(wrapper.find('.vm--modal').exists()).toBe(true)
+    expect(wrapper.find('.vm--overlay').exists()).toBe(true)
+    expect(wrapper.emitted('opened')).toHaveLength(2)
+    // Dynamic modals remove themselves on "closed", so it must not fire.
+    expect(wrapper.emitted('closed')).toBeUndefined()
+
+    $modal().hide('test')
+    await settle()
+    expect(wrapper.vm.visible).toBe(false)
+  })
 })
 
 describe('closing by the user', () => {
