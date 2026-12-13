@@ -502,6 +502,24 @@ describe('focusTrap', () => {
     expect(document.activeElement).toBe(wrapper.find('.first').element)
   })
 
+  it('does not restore focus to an element removed while open', async () => {
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+    await open(
+      { focusTrap: true },
+      { slots: { default: '<button>x</button>' } }
+    )
+
+    $modal().show('test')
+    await settle()
+    trigger.remove()
+
+    $modal().hide('test')
+    await expect(settle()).resolves.toBeUndefined()
+    expect(document.activeElement).not.toBe(trigger)
+  })
+
   it('blurs whatever was focused before opening', async () => {
     const outside = document.createElement('input')
     document.body.appendChild(outside)
@@ -515,24 +533,21 @@ describe('focusTrap', () => {
     outside.remove()
   })
 
-  it.fails(
-    'BUG: restores focus to the previously focused element on close',
-    async () => {
-      const trigger = document.createElement('button')
-      document.body.appendChild(trigger)
-      trigger.focus()
-      await open(
-        { focusTrap: true },
-        { slots: { default: '<button>x</button>' } }
-      )
+  it('restores focus to the previously focused element on close', async () => {
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+    await open(
+      { focusTrap: true },
+      { slots: { default: '<button>x</button>' } }
+    )
 
-      $modal().show('test')
-      await settle()
-      $modal().hide('test')
-      await settle()
+    $modal().show('test')
+    await settle()
+    $modal().hide('test')
+    await settle()
 
-      expect(document.activeElement).toBe(trigger)
-      trigger.remove()
-    }
-  )
+    expect(document.activeElement).toBe(trigger)
+    trigger.remove()
+  })
 })

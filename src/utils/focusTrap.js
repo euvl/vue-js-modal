@@ -35,7 +35,6 @@ const isNothingFocused = () => {
 class FocusTrap {
   constructor() {
     this.root = null
-    this.elements = []
 
     this.onKeyDown = this.onKeyDown.bind(this)
     this.enable = this.enable.bind(this)
@@ -44,8 +43,17 @@ class FocusTrap {
     this.lastElement = this.lastElement.bind(this)
   }
 
+  /**
+   * Queried on every access so content rendered after enable() (async
+   * data, v-if) is part of the cycle.
+   */
+  get elements() {
+    return this.root ? queryFocusableElements(this.root) : []
+  }
+
   lastElement() {
-    return this.elements[this.elements.length - 1] || null
+    const { elements } = this
+    return elements[elements.length - 1] || null
   }
 
   firstElement() {
@@ -57,19 +65,25 @@ class FocusTrap {
       return
     }
 
+    const first = this.firstElement()
+    const last = this.lastElement()
+
+    // Nothing to cycle through: keep focus inside the modal.
+    if (!first) {
+      event.preventDefault()
+      return
+    }
+
     // SHIFT + TAB
-    if (event.shiftKey && isFocused(this.firstElement())) {
-      this.lastElement().focus()
+    if (event.shiftKey && isFocused(first)) {
+      last.focus()
       event.preventDefault()
       return
     }
 
     // TAB
-    if (
-      isNothingFocused() ||
-      (!event.shiftKey && isFocused(this.lastElement()))
-    ) {
-      this.firstElement().focus()
+    if (isNothingFocused() || (!event.shiftKey && isFocused(last))) {
+      first.focus()
       event.preventDefault()
       return
     }
@@ -85,7 +99,6 @@ class FocusTrap {
     }
 
     this.root = root
-    this.elements = queryFocusableElements(this.root)
 
     const firstElement = this.firstElement()
 
@@ -97,6 +110,10 @@ class FocusTrap {
   }
 
   disable() {
+    if (!this.root) {
+      return
+    }
+
     this.root.removeEventListener('keydown', this.onKeyDown)
     this.root = null
   }

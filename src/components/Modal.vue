@@ -523,6 +523,7 @@ export default {
 
       if (this.$focusTrap.enabled()) {
         this.$focusTrap.disable()
+        this.restoreFocus()
       }
     },
 
@@ -700,6 +701,10 @@ export default {
       this.isOpen = true
       pushOpenModal(this)
       /**
+       * Remember what had focus so the focus trap can hand it back on close.
+       */
+      this.previouslyFocused = document.activeElement
+      /**
        * Need to unfocus previously focused element, otherwise
        * all keypress events (ESC press, for example) will trigger on that element.
        */
@@ -736,6 +741,20 @@ export default {
       removeOpenModal(this)
 
       this.startTransitionLeave()
+    },
+
+    restoreFocus() {
+      const element = this.previouslyFocused
+      this.previouslyFocused = null
+
+      if (
+        element &&
+        element !== document.body &&
+        typeof element.focus === 'function' &&
+        document.body.contains(element)
+      ) {
+        element.focus()
+      }
     },
 
     toggle(isOpening, params) {

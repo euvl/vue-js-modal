@@ -99,21 +99,35 @@ describe('FocusTrap', () => {
     expect(trap.enabled()).toBe(false)
   })
 
-  it('does not throw on Tab when the root has no focusable elements', () => {
+  it('keeps focus in place on Tab when the root has no focusable elements', () => {
     root.innerHTML = '<p>text only</p>'
     const trap = new FocusTrap()
     trap.enable(root)
-    expect(() => tab(root)).not.toThrow()
+
+    let event
+    expect(() => (event = tab(root))).not.toThrow()
+    expect(event.defaultPrevented).toBe(true)
   })
 
-  it.fails('BUG: disable() is safe to call when not enabled', () => {
+  it('wraps to an element added after enable() when it is now last', () => {
+    const trap = new FocusTrap()
+    trap.enable(root)
+    const late = document.createElement('button')
+    late.id = 'late'
+    root.appendChild(late)
+    late.focus()
+
+    tab(late)
+
+    expect(document.activeElement.id).toBe('first')
+  })
+
+  it('disable() is safe to call when not enabled', () => {
     const trap = new FocusTrap()
     expect(() => trap.disable()).not.toThrow()
   })
 
-  // Focusable elements are captured once in enable(); content rendered
-  // later (async data, v-if) is not part of the cycle.
-  it.fails('BUG: includes elements added after enable()', () => {
+  it('includes elements added after enable()', () => {
     const trap = new FocusTrap()
     trap.enable(root)
     const late = document.createElement('button')
