@@ -16,10 +16,12 @@ jobs:
     steps:
       # Only GitHub-owned actions; pnpm comes from Corepack (bundled with
       # Node 22/24) at the version pinned in package.json "packageManager".
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
+          # pnpm is enabled after this step, so it cannot cache the store.
+          package-manager-cache: false
       - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
