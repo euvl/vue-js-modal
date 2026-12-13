@@ -1,6 +1,6 @@
 <template>
   <Modal
-    name="dialog"
+    :name="name"
     height="auto"
     :classes="['vue-dialog', params.class]"
     :width="width"
@@ -51,6 +51,11 @@ export default {
   name: 'VueJsDialog',
   components: { Modal },
   props: {
+    /** Modal name for $modal.show(name, params); use one per dialog (#722). */
+    name: {
+      type: String,
+      default: 'dialog'
+    },
     width: {
       type: [Number, String],
       default: 400

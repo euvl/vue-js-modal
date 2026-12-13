@@ -116,5 +116,18 @@ export const createModalApi = (
     registry.all().forEach(modal => modal.toggle(false))
   }
 
-  return { context, show, hide, hideAll, toggle }
+  /**
+   * Whether a modal with this name is open, or is a dynamic modal shown but
+   * not rendered yet (so two show() calls in one tick can be told apart).
+   */
+  const isOpen = name =>
+    registry.get(name).some(modal => modal.isOpen) ||
+    Boolean(
+      container?.modals.some(
+        record =>
+          record.modalAttrs.name === name && !container.instances[record.id]
+      )
+    )
+
+  return { context, show, hide, hideAll, toggle, isOpen }
 }

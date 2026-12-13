@@ -51,3 +51,4 @@ api.open("x");
 const strategy: EscapeStrategy = EscapeStrategy.Pass;
 // @ts-expect-error: not a strategy
 const wrong: EscapeStrategy = "sometimes";
+const open: boolean = api.isOpen("x");

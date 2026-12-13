@@ -37,6 +37,8 @@ export interface ModalApi {
   hide(name: string, params?: unknown): void
   hideAll(): void
   toggle(name: string, params?: unknown): void
+  /** Open, or a dynamic modal shown but not rendered yet. */
+  isOpen(name: string): boolean
   readonly context: { readonly componentName: string }
 }
 

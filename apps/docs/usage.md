@@ -115,3 +115,15 @@ Shows the modal if it is hidden, hides it otherwise.
 #### `$modal.hideAll()`
 
 Hides every open modal, static and dynamic.
+
+---
+
+#### `$modal.isOpen(name)`
+
+Whether a modal with this name is open. A dynamic modal counts from the moment `show()` is called, so a double click opens it once:
+
+```js
+if (!this.$modal.isOpen('profile')) {
+  this.$modal.show(Profile, {}, { name: 'profile' })
+}
+```

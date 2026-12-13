@@ -561,6 +561,31 @@ describe('reset', () => {
 })
 
 describe('draggable', () => {
+  it('can be switched on and off while open (#741)', async () => {
+    const wrapper = await open({ draggable: false })
+    $modal().show('test')
+    await settle()
+    const modal = wrapper.find('.vm--modal').element
+    const drag = (dx, dy) => {
+      mouse(modal, 'mousedown', 100, 100)
+      mouse(document, 'mousemove', 100 + dx, 100 + dy)
+      mouse(document, 'mouseup', 100 + dx, 100 + dy)
+    }
+
+    drag(50, 30)
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([0, 0])
+
+    await wrapper.setProps({ draggable: true })
+    await settle()
+    drag(50, 30)
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([50, 30])
+
+    await wrapper.setProps({ draggable: false })
+    await settle()
+    drag(20, 20)
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([50, 30])
+  })
+
   it('moves the modal with the pointer and stops on mouseup', async () => {
     const wrapper = await open({ draggable: true })
     $modal().show('test')

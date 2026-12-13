@@ -22,7 +22,7 @@ Emits before modal is going to be closed. Further closing of the modal can be bl
 
 #### `@closed`
 
-Emits right before modal is destroyed.
+Emits once the modal and overlay have finished their leave transitions and are removed.
 
 ---
 

@@ -134,6 +134,8 @@ And include this component in your project:
 <v-dialog />
 ```
 
+Each `<v-dialog>` answers to its `name` (default `"dialog"`), so you can have several: `<v-dialog name="confirm" />` opens with `this.$modal.show('confirm', params)`.
+
 To show modal follow this example (all params except of “text” are optional):
 
 ```js

@@ -30,6 +30,31 @@ const showDialog = async params => {
 afterEach(() => wrapper && wrapper.unmount())
 
 describe('Dialog', () => {
+  it('several dialogs, each opened by its own name (#722)', async () => {
+    const mountNamed = name =>
+      mount(Dialog, {
+        props: name ? { name } : {},
+        attachTo: mountPoint(),
+        global: { plugins: [modalVue.plugin], stubs: { transition: false } }
+      })
+    const plain = mountNamed()
+    const confirm = mountNamed('confirm')
+
+    modalVue.$modal.show('confirm', { text: 'Sure?' })
+    await settle()
+    expect(confirm.text()).toContain('Sure?')
+    expect(plain.find('.vm--modal').exists()).toBe(false)
+
+    modalVue.$modal.show('dialog', { text: 'Plain' })
+    await settle()
+    expect(plain.text()).toContain('Plain')
+
+    modalVue.$modal.hideAll()
+    await settle()
+    plain.unmount()
+    confirm.unmount()
+  })
+
   it('renders title, text and buttons from show() params', async () => {
     mountDialog()
     await showDialog({

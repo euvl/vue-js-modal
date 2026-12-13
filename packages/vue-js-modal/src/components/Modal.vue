@@ -414,9 +414,20 @@ export default {
     height() {
       this.setInitialSize()
     },
+    // Toggling draggable (or changing its selector) on an open modal (#741).
+    // Listeners are otherwise only set up when the open transition ends.
+    draggable() {
+      if (this.modalTransitionState === TransitionState.Enter) {
+        this.$nextTick(() => this.addDraggableListeners())
+      }
+    },
+    // Both leave transitions are done (and the modal was not re-opened):
+    // only now is it closed. Emitting on the modal's own transition cut a
+    // longer overlay transition short (dynamic modals are removed on closed).
     isComponentReadyToBeDestroyed(isReady) {
       if (isReady) {
         this.visible = false
+        this.$emit('closed', this.createModalEvent({ state: 'closed' }))
       }
     }
   },
@@ -557,17 +568,6 @@ export default {
 
     afterModalTransitionLeave() {
       this.modalTransitionState = TransitionState.Leave
-
-      /* Re-opened before the leave transition finished: not closed. */
-      if (this.isOpen) {
-        return
-      }
-
-      const event = this.createModalEvent({
-        state: 'closed'
-      })
-
-      this.$emit('closed', event)
     },
 
     /**
@@ -962,9 +962,10 @@ export default {
   top: 0;
 }
 
+/* Fades with the modal (400ms) instead of vanishing ahead of it (#738) */
 .vm-transition--overlay-enter-active,
 .vm-transition--overlay-leave-active {
-  transition: all 50ms;
+  transition: opacity 300ms;
 }
 
 .vm-transition--overlay-enter-from,

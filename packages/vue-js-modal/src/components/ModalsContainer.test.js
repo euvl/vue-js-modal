@@ -43,6 +43,27 @@ afterEach(() => {
 })
 
 describe('dynamic modals', () => {
+  it('isOpen(name) guards against showing the same modal twice (#810)', async () => {
+    const showOnce = () => {
+      if (!root.$modal.isOpen('profile')) {
+        root.$modal.show(Content, { text: 'hi' }, { name: 'profile' })
+      }
+    }
+
+    showOnce()
+    showOnce() // same tick: queued, not rendered yet
+    await settle()
+    showOnce()
+    await settle()
+
+    expect(containerModals()).toHaveLength(1)
+    expect(root.$modal.isOpen('profile')).toBe(true)
+
+    root.$modal.hide('profile')
+    await settle()
+    expect(root.$modal.isOpen('profile')).toBe(false)
+  })
+
   it('renders the component with its props inside a modal', async () => {
     root.$modal.show(Content, { text: 'hello' })
     await settle()

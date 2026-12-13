@@ -17,12 +17,20 @@ Added:
 * `useModal()` for the Composition API
 * `vue-js-modal/nocss` and `vue-js-modal/styles.css` entry points; `exports` map; ESM no-CSS build (dist/index.nocss.mjs)
 * `$modal` is typed on every component (`ComponentCustomProperties`)
+* `escape` prop: `"close"`, `"none"` or `"pass"` (also exported as `EscapeStrategy`); default follows `clickToClose`
+* `$modal.isOpen(name)`; counts a dynamic modal from the moment it is shown
+* `<v-dialog name="...">` for several dialogs (default name is still `"dialog"`)
 
 Changed:
 
 * Modals register with the plugin directly instead of through an event bus
 * resize-observer-polyfill dependency removed; output targets ES2020
 * The dynamic-modal container is removed when the app unmounts
+* The overlay fades in and out over 300ms (was 50ms), together with the modal
+* `closed` fires after both the modal and overlay transitions finish; a longer `overlayTransition` is no longer cut short
+* Fix: `height: "auto"` + `adaptive` + `scrollable` scrolls instead of clipping the content
+* Fix: resizing continues when the pointer leaves the window
+* Fix: changing `draggable` on an open modal takes effect
 
 v 2.0.2
 

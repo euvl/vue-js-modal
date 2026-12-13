@@ -96,6 +96,16 @@ describe('$modal API', () => {
     expect(b.calls).toEqual([[false, undefined]])
   })
 
+  it('isOpen(name) reflects the registered modals', () => {
+    const { registry, api } = setup()
+    registry.add('a', fakeModal(false))
+    expect(api.isOpen('a')).toBe(false)
+
+    registry.add('a', fakeModal(true))
+    expect(api.isOpen('a')).toBe(true)
+    expect(api.isOpen('missing')).toBe(false)
+  })
+
   it('show(unknown name) is a no-op', () => {
     expect(() => setup().api.show('nope')).not.toThrow()
   })
