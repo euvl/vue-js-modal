@@ -7,3 +7,4 @@ npm-debug.log
 demo/dist/*
 docs/.vuepress/dist
 coverage
+.turbo

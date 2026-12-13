@@ -1,8 +1,8 @@
+packages:
+  - packages/*
+  - apps/*
+
 # Dependency install scripts are opt-in (pnpm 11). None of these are needed:
-# esbuild only verifies its platform binary, core-js prints a banner, and
-# the rest come from VuePress 1 (docs).
+# esbuild only verifies its platform binary.
 allowBuilds:
-  core-js: false
   esbuild: false
-  highlight.js: false
-  vuepress: false

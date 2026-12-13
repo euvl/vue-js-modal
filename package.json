@@ -1,71 +1,19 @@
 {
-  "name": "vue-js-modal",
-  "description": "Modal Component for Vue.js",
-  "version": "2.0.2",
-  "author": "euvl <yev.dev@gmail.com>",
-  "main": "dist/index.js",
-  "publishConfig": {
-    "registry": "https://registry.npmjs.org"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/euvl/vue-js-modal.git"
-  },
-  "types": "types/index.d.ts",
-  "keywords": [
-    "front-end",
-    "web",
-    "vue",
-    "vuejs",
-    "vue-js",
-    "dialog",
-    "alert",
-    "modal",
-    "vue-js-modal",
-    "vue-modal"
-  ],
-  "bugs": {
-    "url": "https://github.com/euvl/vue-js-modal/issues"
-  },
-  "scripts": {
-    "test": "vitest run",
-    "build": "vite build",
-    "watch": "vite build --watch",
-    "test:types": "tsc -p types/test",
-    "docs:dev": "vuepress dev docs",
-    "docs:build": "vuepress build docs",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
-    "format": "prettier --write src"
-  },
-  "license": "MIT",
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@vitejs/plugin-vue2": "^2.3.4",
-    "@vitest/coverage-v8": "^5.1.2",
-    "@vue/test-utils": "^1.3.6",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "eslint-plugin-vue": "^10.13.0",
-    "globals": "^17.15.0",
-    "jsdom": "^31.2.0",
-    "prettier": "^3.10.2",
-    "typescript": "^7.0.2",
-    "vite": "^7.3.8",
-    "vitest": "^5.1.2",
-    "vue": "2.7.16",
-    "vue-template-compiler": "2.7.16",
-    "vuepress": "^1.5.2"
-  },
-  "peerDependencies": {
-    "vue": "^2.6.11"
-  },
-  "dependencies": {
-    "resize-observer-polyfill": "^1.5.1"
-  },
+  "name": "vue-js-modal-monorepo",
+  "private": true,
   "packageManager": "pnpm@11.25.0",
-  "module": "dist/index.mjs"
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:types": "turbo run test:types",
+    "test:coverage": "turbo run test:coverage",
+    "format": "prettier --write \"packages/*/src/**\" \"apps/*/src/**\"",
+    "check": "turbo run lint test:types test:coverage build"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14"
+  }
 }
