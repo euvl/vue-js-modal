@@ -131,26 +131,27 @@ describe('Dialog', () => {
     expect(modal.props('transition')).toBe('fade')
   })
 
-  // `v-if="buttons"` is always truthy because buttons defaults to [].
-  it.fails(
-    'BUG: renders the spacer instead of an empty bar when there are no buttons',
-    async () => {
-      mountDialog()
-      await showDialog({ text: 'no buttons' })
+  it('renders the spacer instead of an empty bar when there are no buttons', async () => {
+    mountDialog()
+    await showDialog({ text: 'no buttons' })
 
-      expect(wrapper.find('.vue-dialog-buttons-none').exists()).toBe(true)
-    }
-  )
+    expect(wrapper.find('.vue-dialog-buttons').exists()).toBe(false)
+    expect(wrapper.find('.vue-dialog-buttons-none').exists()).toBe(true)
+  })
 
-  // title, text and button titles all go through v-html; there is no
-  // plain-text option for callers that display user input.
-  it.fails(
-    'BUG: offers a way to render untrusted text without HTML',
-    async () => {
-      mountDialog()
-      await showDialog({ text: '<img src=x onerror="alert(1)">' })
+  it('renders title, text and button titles as plain text when html is false', async () => {
+    mountDialog({ html: false })
+    await showDialog({
+      title: '<b>title</b>',
+      text: '<img src=x onerror="alert(1)">',
+      buttons: [{ title: '<i>ok</i>' }]
+    })
 
-      expect(wrapper.find('.vue-dialog-content img').exists()).toBe(false)
-    }
-  )
+    expect(wrapper.find('.vue-dialog-content img').exists()).toBe(false)
+    expect(wrapper.find('.vue-dialog-content b').exists()).toBe(false)
+    expect(wrapper.find('.vue-dialog-content-title').text()).toBe(
+      '<b>title</b>'
+    )
+    expect(wrapper.find('.vue-dialog-buttons button').text()).toBe('<i>ok</i>')
+  })
 })

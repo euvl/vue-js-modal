@@ -19,7 +19,7 @@
       <div
         class="vue-dialog-content-title"
         v-if="params.title"
-        v-html="params.title || ''"
+        :[contentProp].prop="params.title || ''"
       />
 
       <component
@@ -27,9 +27,9 @@
         v-bind="params.props"
         :is="params.component"
       />
-      <div v-else v-html="params.text || ''" />
+      <div v-else :[contentProp].prop="params.text || ''" />
     </div>
-    <div class="vue-dialog-buttons" v-if="buttons">
+    <div class="vue-dialog-buttons" v-if="buttons.length">
       <button
         v-for="(button, index) in buttons"
         :class="button.class || 'vue-dialog-button'"
@@ -37,7 +37,7 @@
         tabindex="0"
         :style="buttonStyle"
         :key="index"
-        v-html="button.title"
+        :[contentProp].prop="button.title"
         @click.stop="click(index, $event)"
       />
     </div>
@@ -58,6 +58,14 @@ export default {
     },
     transition: {
       type: String
+    },
+    /**
+     * Render title, text and button titles as HTML (default, as before).
+     * Set to false when they can contain user input.
+     */
+    html: {
+      type: Boolean,
+      default: true
     }
   },
   data() {
@@ -66,6 +74,9 @@ export default {
     }
   },
   computed: {
+    contentProp() {
+      return this.html ? 'innerHTML' : 'textContent'
+    },
     buttons() {
       return this.params.buttons || []
     },
