@@ -1,3 +1,24 @@
+v 2.0.2
+
+* Fix: Escape closes only the top-most open modal; a top-most modal with clickToClose=false swallows it
+* Fix: body scroll lock is held per modal (cancelled before-close, several scrollable modals, destroying an unrelated modal)
+* Fix: show() while a modal is closing re-opens it instead of being ignored; dynamic modals no longer disappear in that case
+* Fix: $modal.hideAll() closes static modals too, and runs before-close / closed and leave transitions
+* Fix: modal wider than the window is pinned to the left edge instead of being pushed off-screen
+* Fix: "resize" event carries the new size
+* Fix: listeners are removed when a modal is closed or destroyed mid-drag / mid-resize
+* Fix: focus trap includes content rendered after opening; disable() is safe; Tab with no focusable elements stays in the modal
+* Fix: Dialog without buttons renders the spacer instead of an empty button bar
+* Fix: string `styles` with colons in values (URLs); "1x5px" no longer parses as 1px; "0px" validates like 0
+* Fix: `version` export contains the package version instead of "__VERSION__"
+* Fix: Plugin.install no longer calls `new` on the PluginCore factory
+* Added: focus is returned to the previously focused element when a focusTrap modal closes
+* Added: resize handles work with touch input
+* Added: Dialog `html` prop; set :html="false" to render title, text and buttons as plain text
+* Added: ESM build (dist/index.mjs, package "module" field)
+* Build: Vite instead of webpack; output targets ES2019 (IE11 is no longer supported). ssr.index.js injects its CSS in the browser only; use ssr.nocss.js + styles.css to have CSS in server-rendered HTML
+* Dev: pnpm, Vitest test suite, ESLint 10, CI on Node 22/24
+
 v 2.0.0
 
 * Using ResizeObserver instead of MutationObserver
