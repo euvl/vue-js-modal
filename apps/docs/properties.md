@@ -111,6 +111,18 @@ If set to `false`, it will not be possible to close modal by clicking on the bac
 
 ---
 
+#### `escape: String` `default: "close" if clickToClose, else "none"`
+
+What Escape does while this modal is the top-most one:
+
+- `close`: closes it (`before-close` can still cancel)
+- `none`: nothing; modals underneath stay open too
+- `pass`: nothing; the modal underneath handles Escape instead
+
+The values are also exported as `EscapeStrategy` (`EscapeStrategy.Pass`, ...).
+
+---
+
 #### `transition: String`
 
 CSS transition applied to the modal window. It is a Vue `<Transition>` name, so define `NAME-enter-from`, `NAME-enter-active`, `NAME-leave-active` and `NAME-leave-to`:

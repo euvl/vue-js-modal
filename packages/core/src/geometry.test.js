@@ -83,6 +83,17 @@ describe('autoMaxHeight', () => {
     expect(css(true)).toBe('800px')
     expect(css(true, 850)).toBe('850px')
   })
+
+  it('never caps a scrollable modal, which grows and scrolls instead (#674)', () => {
+    expect(
+      autoMaxHeight({
+        viewport,
+        adaptive: true,
+        minHeight: 0,
+        scrollable: true
+      })
+    ).toBeUndefined()
+  })
 })
 
 describe('modalPosition', () => {

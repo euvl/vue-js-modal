@@ -203,6 +203,11 @@ describe('Plugin.install', () => {
     expect(lib.Modal).toBe(Modal)
     expect(lib.Dialog).toBe(Dialog)
     expect(lib.useModal).toBe(useModal)
+    expect(lib.EscapeStrategy).toEqual({
+      Close: 'close',
+      None: 'none',
+      Pass: 'pass'
+    })
   })
 
   it('exports the real package version', async () => {

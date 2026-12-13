@@ -4,6 +4,7 @@ import VueJSModal, {
   Modal,
   Dialog,
   version,
+  EscapeStrategy,
   type ModalApi,
   type ModalEvent,
   type VueJSModalOptions,
@@ -46,3 +47,7 @@ const v: string = version;
 
 // @ts-expect-error: unknown method
 api.open("x");
+
+const strategy: EscapeStrategy = EscapeStrategy.Pass;
+// @ts-expect-error: not a strategy
+const wrong: EscapeStrategy = "sometimes";

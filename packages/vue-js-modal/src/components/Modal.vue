@@ -66,7 +66,8 @@ import {
   FocusTrap,
   pushOpenModal,
   removeOpenModal,
-  isTopModal,
+  findTopModal,
+  EscapeStrategy,
   lockScroll,
   unlockScroll,
   modalWidth,
@@ -154,6 +155,15 @@ export default {
     clickToClose: {
       type: Boolean,
       default: true
+    },
+    /**
+     * Escape key strategy: "close", "none" or "pass" (see EscapeStrategy).
+     * Defaults to "close" when clickToClose is true, otherwise "none".
+     */
+    escape: {
+      type: String,
+      default: undefined,
+      validator: value => Object.values(EscapeStrategy).includes(value)
     },
     classes: {
       type: [String, Array],
@@ -247,6 +257,12 @@ export default {
     }
   },
   computed: {
+    escapeStrategy() {
+      return (
+        this.escape ??
+        (this.clickToClose ? EscapeStrategy.Close : EscapeStrategy.None)
+      )
+    },
     /**
      *  Because modal state is based on transitions - we need to make sure
      * that there is always a transition for overlay/modal
@@ -322,13 +338,15 @@ export default {
       })
     },
     /**
-     * CSS max-height in "auto" mode: the window when adaptive
+     * CSS max-height in "auto" mode: the window when adaptive and not
+     * scrollable
      */
     autoMaxHeight() {
       return autoMaxHeight({
         viewport: this.viewport,
         adaptive: this.adaptive,
-        minHeight: this.minHeight
+        minHeight: this.minHeight,
+        scrollable: this.scrollable
       })
     },
 
@@ -568,21 +586,29 @@ export default {
     },
 
     /**
-     * Only the top-most open modal reacts to Escape, so stacked modals close
-     * one at a time. A top-most modal with clickToClose=false swallows it.
+     * Escape goes to the top-most open modal that does not pass it on, so
+     * stacked modals close one at a time.
      */
     onEscapeKeyUp(event) {
       const isEscape = event.key === 'Escape' || event.which === 27
 
       // Every modal listens on window. Once the top one has closed, the
       // next listener for this same event would see itself on top.
-      if (!isEscape || handledEscapes.has(event) || !isTopModal(this)) {
+      if (!isEscape || handledEscapes.has(event)) {
+        return
+      }
+
+      const target = findTopModal(
+        modal => modal.escapeStrategy !== EscapeStrategy.Pass
+      )
+
+      if (target !== this) {
         return
       }
 
       handledEscapes.add(event)
 
-      if (this.clickToClose) {
+      if (this.escapeStrategy === EscapeStrategy.Close) {
         this.toggle(false)
       }
     },

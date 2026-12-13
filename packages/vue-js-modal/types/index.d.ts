@@ -47,6 +47,14 @@ declare const VueJSModal: Plugin<[VueJSModalOptions?]> & {
 /** The $modal API, inside setup(). Throws if the plugin is not installed. */
 export declare function useModal(): ModalApi
 
+/** Escape key strategy for the `escape` prop of <modal>. */
+export type EscapeStrategy = 'close' | 'none' | 'pass'
+export declare const EscapeStrategy: {
+  readonly Close: 'close'
+  readonly None: 'none'
+  readonly Pass: 'pass'
+}
+
 /** The modal component, for local registration. */
 export declare const Modal: Component
 /** The dialog component, for local registration. */

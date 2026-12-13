@@ -69,14 +69,22 @@ export const modalHeight = ({
 
 /**
  * CSS max-height for height "auto": the viewport (or minHeight, if larger)
- * when adaptive, otherwise none.
+ * when adaptive, otherwise none. Never for a scrollable modal: it grows
+ * past the window and the container scrolls (#674).
  *
  * A max-height rather than a fixed height keeps the element content-sized,
  * so it shrinks again when the content does and the measured size never
  * feeds back into the cap.
  */
-export const autoMaxHeight = ({ viewport, adaptive, minHeight }) =>
-  adaptive ? Math.max(minHeight, viewport.height) + 'px' : undefined
+export const autoMaxHeight = ({
+  viewport,
+  adaptive,
+  minHeight,
+  scrollable = false
+}) =>
+  adaptive && !scrollable
+    ? Math.max(minHeight, viewport.height) + 'px'
+    : undefined
 
 /** Free space the modal can move in. Never negative. */
 const freeSpace = (viewport, width, height) => ({

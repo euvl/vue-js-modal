@@ -25,6 +25,9 @@ export const removeOpenModal = modal => {
 
 export const isTopModal = modal => stack[stack.length - 1] === modal
 
+/** The top-most open modal that `accepts`, or undefined. */
+export const findTopModal = accepts => stack.findLast(accepts)
+
 export const lockScroll = holder => {
   scrollLockHolders.add(holder)
   document.body.classList.add(BLOCK_SCROLL_CLASS)

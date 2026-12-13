@@ -377,6 +377,63 @@ describe('closing by the user', () => {
     expect(bottom.vm.visible).toBe(true)
   })
 
+  const stacked = async (bottomProps, topProps) => {
+    const bottom = await open({ name: 'bottom', ...bottomProps })
+    const top = await open({ name: 'top', ...topProps })
+    $modal().show('bottom')
+    await settle()
+    $modal().show('top')
+    await settle()
+    keyup(window, 27, 'Escape')
+    await settle()
+    return [bottom.vm.visible, top.vm.visible]
+  }
+
+  it.each([
+    // [top escape, top clickToClose, bottom escape] -> [bottom, top] visible
+    ['close', false, undefined, [true, false]],
+    ['none', true, undefined, [true, true]],
+    ['pass', true, undefined, [false, true]],
+    ['pass', true, 'none', [true, true]],
+    ['pass', true, 'pass', [true, true]]
+  ])(
+    'escape="%s" (clickToClose %s) over escape=%s',
+    async (topEscape, clickToClose, bottomEscape, expected) => {
+      expect(
+        await stacked(
+          { escape: bottomEscape },
+          { escape: topEscape, clickToClose }
+        )
+      ).toEqual(expected)
+    }
+  )
+
+  it('escape="none" still closes on overlay click', async () => {
+    const wrapper = await open({ escape: 'none' })
+    $modal().show('test')
+    await settle()
+
+    keyup(window, 27, 'Escape')
+    await settle()
+    expect(wrapper.vm.visible).toBe(true)
+
+    await wrapper.find('.vm--overlay').trigger('click')
+    await settle()
+    expect(wrapper.vm.visible).toBe(false)
+  })
+
+  it('reads escape when Escape is pressed, not at mount', async () => {
+    const wrapper = await open({ escape: 'none' })
+    $modal().show('test')
+    await settle()
+
+    await wrapper.setProps({ escape: 'close' })
+    keyup(window, 27, 'Escape')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(false)
+  })
+
   it('reads clickToClose when Escape is pressed, not at mount', async () => {
     const wrapper = await open({ clickToClose: false })
     $modal().show('test')
