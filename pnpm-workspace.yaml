@@ -14,17 +14,11 @@ catalog:
   jsdom: ^31.2.0
   prettier: ^3.10.2
   typescript: ^7.0.2
-  vite: ^7.3.8
+  vite: ^8.4.2
   vitest: ^5.1.2
-
-# Vue 2 toolchain. These stay on the last Vue 2 releases.
-catalogs:
-  vue2:
-    '@vitejs/plugin-vue2': ^2.3.4
-    '@vue/test-utils': ^1.3.6
-    vue: 2.7.16
-    vue-server-renderer: 2.7.16
-    vue-template-compiler: 2.7.16
+  vue: ^3.5.47
+  '@vitejs/plugin-vue': ^6.1.1
+  '@vue/test-utils': ^2.6.0
 
 # Dependency install scripts are opt-in (pnpm 11). None of these are needed:
 # esbuild only verifies its platform binary.
@@ -32,23 +26,8 @@ allowBuilds:
   '@parcel/watcher': false
   esbuild: false
 
-# These require 'vue' without declaring it, so pnpm would resolve the hoisted
-# copy, which is Vue 3 since apps/docs (VitePress) is in the workspace.
-packageExtensions:
-  vue-server-renderer:
-    peerDependencies:
-      vue: 2.7.16
-  vue-template-compiler:
-    peerDependencies:
-      vue: 2.7.16
-
 # Patched versions for dev-only transitive dependencies (Dependabot alerts).
 # Drop each one when its parent updates.
 overrides:
   # vitepress 1.6 pins vite 5
   vitepress>vite: ^6.4.6
-  # vue-server-renderer 2.7 (SSR test)
-  serialize-javascript: ^7.1.5
-  # @vue/test-utils 1 > pretty > js-beautify
-  js-beautify>glob: ^13.0.7
-  editorconfig>minimatch: ^11.0.12

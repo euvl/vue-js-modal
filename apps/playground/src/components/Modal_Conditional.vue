@@ -13,7 +13,7 @@
 </template>
 <script>
 export default {
-  name: 'Modal_Conditional',
+  name: 'ModalConditional',
   methods: {
     beforeOpen(event) {
       console.log('Event:', event)

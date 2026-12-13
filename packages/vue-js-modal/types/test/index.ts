@@ -1,31 +1,48 @@
-import Vue, { ComponentOptions } from "vue";
-import VueJSModal, { VueJSModalOptions } from "../index";
+import { createApp, defineComponent, h, type Component } from "vue";
+import VueJSModal, {
+  useModal,
+  Modal,
+  Dialog,
+  version,
+  type ModalApi,
+  type ModalEvent,
+  type VueJSModalOptions,
+} from "../index";
 
-Vue.use(VueJSModal);
-Vue.use<VueJSModalOptions>(VueJSModal, {
-  componentName: "another-modal-name",
-  dialog: false
+const app = createApp({});
+app.use(VueJSModal);
+const options: VueJSModalOptions = {
+  componentName: "AnotherModal",
+  dialog: true,
+  dialogComponentName: "AnotherDialog",
+  dynamicDefaults: { draggable: true },
+};
+app.use(VueJSModal, options);
+
+const Comp = defineComponent({
+  mounted() {
+    this.$modal.show("awesome-modal");
+    this.$modal.show("awesome-modal", { id: 1 });
+    this.$modal.hide("awesome-modal", { reason: "done" });
+    this.$modal.toggle("awesome-modal");
+    this.$modal.hideAll();
+
+    // Dynamic: (component, props, modalProps, events, slots)
+    this.$modal.show(Comp, { text: "hi" }, { height: "auto" });
+    this.$modal.show(
+      { render: () => h("div") },
+      {},
+      { name: "dynamic" },
+      { closed: (event: ModalEvent) => event.name },
+      { default: () => [h("p", "slot")] }
+    );
+  },
 });
 
-const vm = new Vue({
-  template: `<vue-modal name="awesome-modal"></vue-modal>`
-}).$mount("#app");
-
-vm.$modal.show("awesome-modal");
-vm.$modal.hide("awesome-modal", { customeEvent: "customEventParam" });
-vm.$modal.toggle("awesome-modal");
-
-// Dynamic modals: (component, props, modalProps, events, slots)
-vm.$modal.show({ template: "<div/>" }, { text: "hi" }, { height: "auto" });
-vm.$modal.show(
-  { template: "<div/>" },
-  {},
-  { name: "dynamic" },
-  { closed: () => {} },
-  { default: () => [] }
-);
-
-// Named exports
-import { Modal, Dialog, version } from "../index";
-const components: ComponentOptions<Vue>[] = [Modal, Dialog];
+const api: ModalApi = useModal();
+const name: string = api.context.componentName;
+const components: Component[] = [Modal, Dialog];
 const v: string = version;
+
+// @ts-expect-error: unknown method
+api.open("x");

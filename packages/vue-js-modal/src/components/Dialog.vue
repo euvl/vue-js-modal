@@ -1,6 +1,5 @@
 <template>
-  <component
-    :is="$modal.context.componentName"
+  <Modal
     name="dialog"
     height="auto"
     :classes="['vue-dialog', params.class]"
@@ -8,7 +7,7 @@
     :shift-y="0.3"
     :adaptive="true"
     :focus-trap="true"
-    :clickToClose="clickToClose"
+    :click-to-close="clickToClose"
     :transition="transition"
     @before-open="beforeOpened"
     @before-close="beforeClosed"
@@ -17,36 +16,40 @@
   >
     <div class="vue-dialog-content">
       <div
-        class="vue-dialog-content-title"
         v-if="params.title"
+        class="vue-dialog-content-title"
         :[contentProp].prop="params.title || ''"
       />
 
       <component
-        v-if="params.component"
         v-bind="params.props"
         :is="params.component"
+        v-if="params.component"
       />
       <div v-else :[contentProp].prop="params.text || ''" />
     </div>
-    <div class="vue-dialog-buttons" v-if="buttons.length">
+    <div v-if="buttons.length" class="vue-dialog-buttons">
       <button
         v-for="(button, index) in buttons"
+        :key="index"
         :class="button.class || 'vue-dialog-button'"
         type="button"
         tabindex="0"
         :style="buttonStyle"
-        :key="index"
         :[contentProp].prop="button.title"
         @click.stop="click(index, $event)"
       />
     </div>
     <div v-else class="vue-dialog-buttons-none" />
-  </component>
+  </Modal>
 </template>
 <script>
+import { markRaw } from 'vue'
+import Modal from './Modal.vue'
+
 export default {
   name: 'VueJsDialog',
+  components: { Modal },
   props: {
     width: {
       type: [Number, String],
@@ -57,7 +60,8 @@ export default {
       default: true
     },
     transition: {
-      type: String
+      type: String,
+      default: 'vm-transition--modal'
     },
     /**
      * Render title, text and button titles as HTML (default, as before).
@@ -68,6 +72,7 @@ export default {
       default: true
     }
   },
+  emits: ['before-opened', 'opened', 'before-closed', 'closed'],
   data() {
     return {
       params: {}
@@ -92,7 +97,8 @@ export default {
   },
   methods: {
     beforeOpened(event) {
-      this.params = event.params || {}
+      // Raw: params.component is a component definition.
+      this.params = markRaw({ ...event.params })
       this.$emit('before-opened', event)
     },
 

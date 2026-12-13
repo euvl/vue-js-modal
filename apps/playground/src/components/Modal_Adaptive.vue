@@ -20,6 +20,6 @@
 </template>
 <script>
 export default {
-  name: 'Modal_Adaptive'
+  name: 'ModalAdaptive'
 }
 </script>

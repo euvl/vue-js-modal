@@ -13,9 +13,6 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
-  "dependencies": {
-    "resize-observer-polyfill": "^1.5.1"
-  },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",
     "@vue-js-modal/eslint-config": "workspace:*",

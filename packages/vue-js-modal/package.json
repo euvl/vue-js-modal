@@ -1,7 +1,7 @@
 {
   "name": "vue-js-modal",
-  "description": "Modal Component for Vue.js",
-  "version": "2.0.2",
+  "description": "Modal and dialog components for Vue 3: draggable, resizable, adaptive and accessible.",
+  "version": "3.0.0",
   "author": "euvl <yev.dev@gmail.com>",
   "license": "MIT",
   "homepage": "https://euvl.github.io/vue-js-modal/",
@@ -28,6 +28,27 @@
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./nocss": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.nocss.mjs",
+      "require": "./dist/index.nocss.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "*.css",
+    "./dist/index.js",
+    "./dist/index.mjs",
+    "./dist/ssr.index.js"
+  ],
   "files": [
     "dist",
     "types/index.d.ts"
@@ -44,28 +65,23 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
-    "prepublishOnly": "node -e \"require('fs').accessSync('README.md')\""
+    "prepublishOnly": "pnpm run build"
   },
   "peerDependencies": {
-    "vue": "^2.6.11"
-  },
-  "dependencies": {
-    "resize-observer-polyfill": "^1.5.1"
+    "vue": "^3.5.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue2": "catalog:vue2",
+    "@vitejs/plugin-vue": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vue-js-modal/core": "workspace:*",
     "@vue-js-modal/eslint-config": "workspace:*",
     "@vue-js-modal/test-utils": "workspace:*",
-    "@vue/test-utils": "catalog:vue2",
+    "@vue/test-utils": "catalog:",
     "eslint": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "vue": "catalog:vue2",
-    "vue-server-renderer": "catalog:vue2",
-    "vue-template-compiler": "catalog:vue2"
+    "vue": "catalog:"
   }
 }

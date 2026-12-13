@@ -113,7 +113,18 @@ If set to `false`, it will not be possible to close modal by clicking on the bac
 
 #### `transition: String`
 
-CSS transition applied to the modal window.
+CSS transition applied to the modal window. It is a Vue `<Transition>` name, so define `NAME-enter-from`, `NAME-enter-active`, `NAME-leave-active` and `NAME-leave-to`:
+
+```css
+.pop-enter-active,
+.pop-leave-active {
+  transition: transform 0.3s;
+}
+.pop-enter-from,
+.pop-leave-to {
+  transform: scale(0.9);
+}
+```
 
 ---
 

@@ -4,10 +4,9 @@ import prettier from 'eslint-plugin-prettier/recommended'
 import globals from 'globals'
 
 /**
- * Shared flat config. `vue` picks the eslint-plugin-vue preset:
- * 'vue2' (default), 'vue3' or false for plain JS packages.
+ * Shared flat config. `vue: false` for plain JS packages.
  */
-export default ({ vue: vueVersion = 'vue2' } = {}) => [
+export default ({ vue: withVue = true } = {}) => [
   {
     ignores: [
       'dist/**',
@@ -17,8 +16,7 @@ export default ({ vue: vueVersion = 'vue2' } = {}) => [
     ]
   },
   js.configs.recommended,
-  ...(vueVersion === 'vue2' ? vue.configs['flat/vue2-essential'] : []),
-  ...(vueVersion === 'vue3' ? vue.configs['flat/essential'] : []),
+  ...(withVue ? vue.configs['flat/recommended'] : []),
   prettier,
   {
     languageOptions: {
@@ -32,6 +30,7 @@ export default ({ vue: vueVersion = 'vue2' } = {}) => [
   },
   {
     files: ['**/*.test.js', '**/__tests__/**'],
-    languageOptions: { globals: globals.vitest }
+    languageOptions: { globals: globals.vitest },
+    rules: { 'vue/one-component-per-file': 'off' }
   }
 ]

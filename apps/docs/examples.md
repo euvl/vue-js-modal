@@ -94,10 +94,19 @@ this.$modal.show('user', { user })
 
 Dynamic modals take props and listeners. The component closes itself with `$emit('close')`.
 
-```js
-// RenameFile.vue
+```vue
+<!-- RenameFile.vue -->
+<template>
+  <form @submit.prevent="submit">
+    <input v-model="value" />
+    <button>Rename</button>
+  </form>
+</template>
+
+<script>
 export default {
   props: ['name', 'onRename'],
+  emits: ['close'],
   data() {
     return { value: this.name }
   },
@@ -106,14 +115,9 @@ export default {
       this.onRename(this.value)
       this.$emit('close')
     }
-  },
-  template: `
-    <form @submit.prevent="submit">
-      <input v-model="value" />
-      <button>Rename</button>
-    </form>
-  `
+  }
 }
+</script>
 ```
 
 ```js
@@ -126,7 +130,7 @@ this.$modal.show(
 
 ## Fill a dynamic modal's slots
 
-The 5th argument passes slots to the component: VNodes, or functions that take the slot scope.
+The 5th argument passes slots to the component, as functions that take the slot scope. `h` is imported from `vue`.
 
 ```js
 this.$modal.show(
@@ -135,15 +139,14 @@ this.$modal.show(
   { height: 'auto' },
   {},
   {
-    footer: () =>
-      this.$createElement('a', { attrs: { href: url } }, 'Open file')
+    footer: () => h('a', { href: url }, 'Open file')
   }
 )
 ```
 
 ## Confirm with a dialog
 
-Enable dialogs with `Vue.use(VModal, { dialog: true })` and add `<v-dialog />` once.
+Enable dialogs with `app.use(VModal, { dialog: true })` and add `<v-dialog />` once.
 
 ```js
 this.$modal.show('dialog', {

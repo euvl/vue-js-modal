@@ -7,8 +7,8 @@
     :height="400"
   >
     <div class="box">
-      <div class="box-part" id="bp-left">
-        <div class="partition" id="partition-register">
+      <div id="bp-left" class="box-part">
+        <div id="partition-register" class="partition">
           <div class="partition-title">CREATE ACCOUNT</div>
           <div class="partition-form">
             <form autocomplete="false">
@@ -37,7 +37,7 @@
           </div>
         </div>
       </div>
-      <div class="box-part" id="bp-right">
+      <div id="bp-right" class="box-part">
         <div class="box-messages"></div>
       </div>
     </div>
@@ -234,8 +234,8 @@ $facebook_color: #3880ff;
   transition: all 0.5s;
 }
 
-.pop-out-enter,
-.pop-out-leave-active {
+.pop-out-enter-from,
+.pop-out-leave-to {
   opacity: 0;
   transform: translateY(24px);
 }

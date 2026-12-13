@@ -1,38 +1,62 @@
-import Vue, { PluginObject, ComponentOptions, AsyncComponent } from 'vue'
+import type { App, Component, Plugin, Slot, VNode } from 'vue'
 
-export declare interface VueJSModalOptions {
+export interface VueJSModalOptions {
+  /** Global name of the modal component. Default "Modal". */
   componentName?: string
+  /** Register the dialog component. */
   dialog?: boolean
+  /** Global name of the dialog component. Default "VDialog". */
   dialogComponentName?: string
-  dynamicDefaults?: object
+  /** Modal props applied to every dynamic modal. */
+  dynamicDefaults?: Record<string, unknown>
 }
 
-declare const VueJSModal: PluginObject<VueJSModalOptions>
+/** Payload of before-open / opened / before-close / closed / resize. */
+export interface ModalEvent {
+  name: string
+  ref: HTMLElement | null
+  state?: 'before-open' | 'opened' | 'before-close' | 'closed'
+  params?: unknown
+  /** before-open / before-close only: stop the modal from opening/closing. */
+  cancel?: () => void
+  /** resize only */
+  size?: { width: number; height: number }
+}
+
+export type ModalSlots = Record<string, Slot | VNode | VNode[]>
+
+export interface ModalApi {
+  show(name: string, params?: unknown): void
+  show(
+    component: Component,
+    componentProps?: Record<string, unknown>,
+    modalProps?: Record<string, unknown>,
+    modalEvents?: Record<string, (...args: any[]) => unknown>,
+    componentSlots?: ModalSlots
+  ): void
+  hide(name: string, params?: unknown): void
+  hideAll(): void
+  toggle(name: string, params?: unknown): void
+  readonly context: { readonly componentName: string }
+}
+
+declare const VueJSModal: Plugin<[VueJSModalOptions?]> & {
+  install(app: App, options?: VueJSModalOptions): void
+}
+
+/** The $modal API, inside setup(). Throws if the plugin is not installed. */
+export declare function useModal(): ModalApi
 
 /** The modal component, for local registration. */
-export declare const Modal: ComponentOptions<Vue>
+export declare const Modal: Component
 /** The dialog component, for local registration. */
-export declare const Dialog: ComponentOptions<Vue>
+export declare const Dialog: Component
 /** Package version. */
 export declare const version: string
 
-declare interface VModal {
-  show(name: string, params?: object): void
-  show(
-    component: typeof Vue | ComponentOptions<Vue> | AsyncComponent,
-    componentProps?: object,
-    modalProps?: object,
-    modalEvents?: object,
-    componentSlots?: object
-  ): void
-  hide(name: string, params?: object): void
-  hideAll(): void
-  toggle(name: string, params?: object): void
-}
-
-declare module 'vue/types/vue' {
-  interface Vue {
-    $modal: VModal
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    $modal: ModalApi
   }
 }
 

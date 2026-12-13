@@ -1,176 +1,208 @@
-import { describe, it, expect, vi } from 'vitest'
-import Vue from 'vue'
-import { createLocalVue } from '@vue/test-utils'
-import PluginCore from './PluginCore'
-import Plugin from './Plugin'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { createApp, defineComponent, h } from 'vue'
+import { createModalApi, createRegistry } from './PluginCore'
+import Plugin, { useModal } from './Plugin'
 import Modal from './components/Modal.vue'
 import Dialog from './components/Dialog.vue'
 import { UNSUPPORTED_ARGUMENT_ERROR } from './utils/errors'
 
-Vue.config.productionTip = false
-Vue.config.devtools = false
+/** Stand-ins for mounted modals: record toggles, track isOpen. */
+const fakeModal = (isOpen = false) => ({
+  isOpen,
+  calls: [],
+  toggle(state, params) {
+    this.calls.push([state, params])
+    this.isOpen = state
+  }
+})
 
-const recordToggles = core => {
-  const calls = []
-  core.subscription.$on('toggle', (...args) => calls.push(args))
-  return calls
+const setup = (options = {}) => {
+  const registry = createRegistry()
+  const api = createModalApi(createApp({}), options, registry)
+  return { registry, api }
 }
 
-describe('PluginCore', () => {
+afterEach(() => {
+  document.body.innerHTML = ''
+})
+
+describe('registry', () => {
+  it('keeps several modals per name and forgets empty names', () => {
+    const registry = createRegistry()
+    const a = fakeModal()
+    const b = fakeModal()
+
+    registry.add('x', a)
+    registry.add('x', b)
+    expect(registry.get('x')).toEqual([a, b])
+    expect(registry.all()).toEqual([a, b])
+
+    registry.remove('x', a)
+    registry.remove('x', b)
+    registry.remove('missing', a)
+    expect(registry.get('x')).toEqual([])
+    expect(registry.all()).toEqual([])
+  })
+})
+
+describe('$modal API', () => {
   it('defaults the component name to "Modal"', () => {
-    expect(PluginCore(Vue).context.componentName).toBe('Modal')
-    expect(PluginCore(Vue, { componentName: 'X' }).context.componentName).toBe(
-      'X'
-    )
+    expect(setup().api.context.componentName).toBe('Modal')
+    expect(setup({ componentName: 'X' }).api.context.componentName).toBe('X')
   })
 
-  it('show(name, params) broadcasts an "open" toggle', () => {
-    const core = PluginCore(Vue)
-    const calls = recordToggles(core)
+  it('show/hide(name, params) toggle every modal with that name only', () => {
+    const { registry, api } = setup()
+    const login = [fakeModal(), fakeModal()]
+    const other = fakeModal()
+    login.forEach(m => registry.add('login', m))
+    registry.add('other', other)
 
-    core.show('login', { a: 1 })
+    api.show('login', { a: 1 })
+    api.hide('login', { b: 2 })
 
-    expect(calls).toEqual([['login', true, { a: 1 }]])
-  })
-
-  it('hide(name, params) broadcasts a "close" toggle', () => {
-    const core = PluginCore(Vue)
-    const calls = recordToggles(core)
-
-    core.hide('login', { a: 1 })
-
-    expect(calls).toEqual([['login', false, { a: 1 }]])
-  })
-
-  it('toggle(name) broadcasts an undefined state so each modal flips itself', () => {
-    const core = PluginCore(Vue)
-    const calls = recordToggles(core)
-
-    core.toggle('login')
-
-    expect(calls).toEqual([['login', undefined, undefined]])
-  })
-
-  it('hideAll() broadcasts "hide-all"', () => {
-    const core = PluginCore(Vue)
-    const spy = vi.fn()
-    core.subscription.$on('hide-all', spy)
-
-    core.hideAll()
-
-    expect(spy).toHaveBeenCalledTimes(1)
-  })
-
-  it.each([
-    ['an options object', { template: '<div/>' }],
-    ['a constructor', Vue.extend({})],
-    ['an async component', () => Promise.resolve({})]
-  ])(
-    'show(%s) adds a dynamic modal, merging dynamicDefaults',
-    (_, component) => {
-      const core = PluginCore(Vue, {
-        dynamicDefaults: { draggable: true, height: 'auto' }
-      })
-      const add = vi.fn()
-      core.context.root = { __modalContainer: { add } }
-      const listeners = { closed: () => {} }
-
-      core.show(component, { p: 1 }, { height: 200 }, listeners, { s: 1 })
-
-      expect(add).toHaveBeenCalledWith(
-        component,
-        { p: 1 },
-        { draggable: true, height: 200 },
-        listeners,
-        { s: 1 }
-      )
+    for (const modal of login) {
+      expect(modal.calls).toEqual([
+        [true, { a: 1 }],
+        [false, { b: 2 }]
+      ])
     }
-  )
-
-  it('show(component) before any container exists is a silent no-op', () => {
-    const core = PluginCore(Vue)
-    expect(() => core.show({ template: '<div/>' })).not.toThrow()
+    expect(other.calls).toEqual([])
   })
 
-  it.each([[42], [undefined], [true]])(
+  it('toggle(name) flips each modal from its own state', () => {
+    const { registry, api } = setup()
+    const open = fakeModal(true)
+    const closed = fakeModal(false)
+    registry.add('x', open)
+    registry.add('x', closed)
+
+    api.toggle('x', { p: 1 })
+
+    expect(open.calls).toEqual([[false, { p: 1 }]])
+    expect(closed.calls).toEqual([[true, { p: 1 }]])
+  })
+
+  it('hideAll() closes every registered modal', () => {
+    const { registry, api } = setup()
+    const a = fakeModal(true)
+    const b = fakeModal(true)
+    registry.add('a', a)
+    registry.add('b', b)
+
+    api.hideAll()
+
+    expect(a.calls).toEqual([[false, undefined]])
+    expect(b.calls).toEqual([[false, undefined]])
+  })
+
+  it('show(unknown name) is a no-op', () => {
+    expect(() => setup().api.show('nope')).not.toThrow()
+  })
+
+  it.each([[42], [undefined], [true], [null]])(
     'show(%j) warns about an unsupported argument',
     arg => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      PluginCore(Vue).show(arg)
+      setup().api.show(arg)
       expect(warn).toHaveBeenCalledWith(UNSUPPORTED_ARGUMENT_ERROR, arg)
     }
   )
 
-  it('show(null) warns instead of being treated as a component', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    PluginCore(Vue).show(null)
-    expect(warn).toHaveBeenCalled()
-  })
+  it.each([
+    ['an options object', { render: () => h('div') }],
+    ['a defineComponent result', defineComponent({ render: () => h('div') })],
+    ['a functional component', () => h('div')]
+  ])(
+    'show(%s) creates one dynamic-modal container and renders it',
+    async (_, component) => {
+      const { api } = setup()
+
+      api.show(component)
+      api.show(component)
+      await new Promise(r => setTimeout(r, 0))
+
+      expect(document.querySelectorAll('#modals-container')).toHaveLength(1)
+    }
+  )
 })
 
 describe('Plugin.install', () => {
-  it('registers <Modal> globally and exposes $modal', () => {
-    const localVue = createLocalVue()
-    localVue.use(Plugin)
+  const mountApp = (options, setupFn) => {
+    const app = createApp({ setup: setupFn, render: () => h('div') })
+    app.use(Plugin, options)
+    app.mount(document.createElement('div'))
+    return app
+  }
 
-    expect(localVue.options.components.Modal).toBeDefined()
-    expect(typeof localVue.prototype.$modal.show).toBe('function')
+  it('registers <Modal> globally and exposes $modal', () => {
+    const app = mountApp()
+    expect(app.component('Modal')).toBe(Modal)
+    expect(typeof app.config.globalProperties.$modal.show).toBe('function')
   })
 
   it('honours componentName', () => {
-    const localVue = createLocalVue()
-    localVue.use(Plugin, { componentName: 'VModal' })
-
-    expect(localVue.options.components.VModal).toBeDefined()
-    expect(localVue.options.components.Modal).toBeUndefined()
+    const app = mountApp({ componentName: 'VModal' })
+    expect(app.component('VModal')).toBe(Modal)
+    expect(app.component('Modal')).toBeUndefined()
   })
 
   it('registers the dialog only when asked, under the default or custom name', () => {
-    const a = createLocalVue()
-    a.use(Plugin)
-    expect(a.options.components.VDialog).toBeUndefined()
-
-    const b = createLocalVue()
-    b.use(Plugin, { dialog: true })
-    expect(b.options.components.VDialog).toBeDefined()
-
-    const c = createLocalVue()
-    c.use(Plugin, { dialog: true, dialogComponentName: 'MyDialog' })
-    expect(c.options.components.MyDialog).toBeDefined()
+    expect(mountApp().component('VDialog')).toBeUndefined()
+    expect(mountApp({ dialog: true }).component('VDialog')).toBe(Dialog)
+    expect(
+      mountApp({ dialog: true, dialogComponentName: 'MyDialog' }).component(
+        'MyDialog'
+      )
+    ).toBe(Dialog)
   })
 
   it('is idempotent', () => {
-    const localVue = createLocalVue()
-    localVue.use(Plugin)
-    const first = localVue.prototype.$modal
-    Plugin.install(localVue, { componentName: 'Other' })
+    const app = createApp({})
+    app.use(Plugin)
+    const first = app.config.globalProperties.$modal
+    Plugin.install(app, { componentName: 'Other' })
 
-    expect(localVue.prototype.$modal).toBe(first)
-    expect(localVue.options.components.Other).toBeUndefined()
+    expect(app.config.globalProperties.$modal).toBe(first)
+    expect(app.component('Other')).toBeUndefined()
   })
 
-  it('creates the dynamic-modal container once, on first access from a component', () => {
-    const localVue = createLocalVue()
-    localVue.use(Plugin)
-    const before = document.querySelectorAll('#modals-container').length
+  it('useModal() returns the same API inside setup()', () => {
+    let fromSetup
+    const app = mountApp({}, () => {
+      fromSetup = useModal()
+    })
+    expect(fromSetup).toBe(app.config.globalProperties.$modal)
+  })
 
-    const a = new localVue({ render: h => h('div') })
-    const plugin = a.$modal
-    a.$modal
-    new localVue({ render: h => h('div') }).$modal
-
-    expect(plugin.context.root).toBe(a)
-    expect(a.__modalContainer).toBeDefined()
-    expect(document.querySelectorAll('#modals-container').length).toBe(
-      before + 1
+  it('useModal() without the plugin throws a helpful error', () => {
+    const app = createApp({
+      setup() {
+        useModal()
+      },
+      render: () => null
+    })
+    app.config.warnHandler = () => {}
+    expect(() => app.mount(document.createElement('div'))).toThrow(
+      /app\.use\(VModal\)/
     )
   })
 
-  it('exports the components as named exports', async () => {
+  it('removes the dynamic-modal container when the app unmounts', async () => {
+    const app = mountApp()
+    app.config.globalProperties.$modal.show({ render: () => h('div') })
+    expect(document.querySelectorAll('#modals-container')).toHaveLength(1)
+
+    app.unmount()
+    expect(document.querySelectorAll('#modals-container')).toHaveLength(0)
+  })
+
+  it('exports the plugin, components and useModal', async () => {
     const lib = await import('./index')
     expect(lib.default).toBe(Plugin)
     expect(lib.Modal).toBe(Modal)
     expect(lib.Dialog).toBe(Dialog)
+    expect(lib.useModal).toBe(useModal)
   })
 
   it('exports the real package version', async () => {

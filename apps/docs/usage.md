@@ -2,12 +2,12 @@
 
 ## Configuration
 
-Configuration options can be passed as a second argument to `Vue.use`.
+Configuration options can be passed as a second argument to `app.use`.
 
 ```js
 import VModal from 'vue-js-modal'
 
-Vue.use(VModal, { ... })
+app.use(VModal, { ... })
 ```
 
 #### `dialog: Boolean`
@@ -21,7 +21,7 @@ Enables [dialogs](./intro#dialogs).
 Changes component name from "Modal" to any other string value. It is useful when there is already a global "modal" component.
 
 ```js
-Vue.use(VModal, { componentName: 'Foo' })
+app.use(VModal, { componentName: 'Foo' })
 ```
 
 ```html
@@ -41,12 +41,12 @@ Changes the dialog component name from "VDialog" (`<v-dialog />`).
 Default properties that are injected into dynamic modals.
 
 ```js
-Vue.use(VModal, { dynamicDefaults: { draggable: true, resizable: true } })
+app.use(VModal, { dynamicDefaults: { draggable: true, resizable: true } })
 ```
 
 ## API
 
-Plugin API can be called within any component through `this.$modal`:
+Plugin API can be called within any component through `this.$modal`, or in `setup()` through `useModal()`:
 
 ---
 
@@ -85,7 +85,7 @@ Creates a modal at runtime from a component. The container for dynamic modals is
 - `componentProps?: object`: props for the component
 - `modalProps?: object`: [modal properties](./properties), merged over `dynamicDefaults`
 - `modalEvents?: object`: [modal event](./events) listeners
-- `componentSlots?: object`: slots for the component, as VNodes or functions of the slot scope
+- `componentSlots?: object`: slots for the component, as functions of the slot scope (or VNodes)
 
 The component can close its modal with `this.$emit('close')`.
 

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue2'
+import vue from '@vitejs/plugin-vue'
 
 const library = fileURLToPath(
   new URL('../../packages/vue-js-modal/src/index.js', import.meta.url)
@@ -9,12 +9,8 @@ const library = fileURLToPath(
 export default defineConfig({
   plugins: [vue()],
   resolve: {
-    alias: {
-      // Run against the library source so edits show up immediately.
-      'vue-js-modal': library,
-      // The examples compile `template:` strings at runtime.
-      vue: 'vue/dist/vue.esm.js'
-    }
+    // Run against the library source so edits show up immediately.
+    alias: { 'vue-js-modal': library }
   },
   define: {
     __VERSION__: JSON.stringify('dev')

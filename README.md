@@ -1,6 +1,6 @@
 # vue-js-modal
 
-Modal and dialog components for Vue 2: static or created at runtime, draggable, resizable, adaptive and accessible.
+Modal and dialog components for Vue 3: static or created at runtime, draggable, resizable, adaptive and accessible.
 
 [![npm](https://img.shields.io/npm/v/vue-js-modal.svg)](https://www.npmjs.com/package/vue-js-modal)
 [![downloads](https://img.shields.io/npm/dm/vue-js-modal.svg)](https://www.npmjs.com/package/vue-js-modal)
@@ -16,13 +16,13 @@ npm install vue-js-modal
 ```
 
 ```js
-import Vue from 'vue'
+import { createApp } from 'vue'
 import VModal from 'vue-js-modal'
 
-Vue.use(VModal)
+createApp(App).use(VModal).mount('#app')
 ```
 
-Requires Vue 2.6 or 2.7. Vue 3 support is in development.
+Requires Vue 3.5+. For Vue 2, use `vue-js-modal@2` ([2.x branch](https://github.com/euvl/vue-js-modal/tree/2.x)).
 
 ## Usage
 
@@ -33,6 +33,10 @@ Requires Vue 2.6 or 2.7. Vue 3 support is in development.
 ```js
 this.$modal.show('hello')
 this.$modal.hide('hello')
+
+// or, in setup()
+const modal = useModal()
+modal.show('hello')
 ```
 
 Create a modal at runtime from any component:
@@ -45,7 +49,7 @@ this.$modal.show(
 )
 ```
 
-Dialog for quick confirmations, enabled with `Vue.use(VModal, { dialog: true })` and `<v-dialog />`:
+Dialog for quick confirmations, enabled with `app.use(VModal, { dialog: true })` and `<v-dialog />`:
 
 ```js
 this.$modal.show('dialog', {
@@ -65,8 +69,8 @@ See the [documentation](https://euvl.github.io/vue-js-modal/) for all props, eve
 Styles are injected by default. To load them yourself, or for server rendering:
 
 ```js
-import VModal from 'vue-js-modal/dist/ssr.nocss'
-import 'vue-js-modal/dist/styles.css'
+import VModal from 'vue-js-modal/nocss'
+import 'vue-js-modal/styles.css'
 ```
 
 ## Development

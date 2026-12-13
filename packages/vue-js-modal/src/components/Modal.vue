@@ -62,7 +62,7 @@ import {
   stringStylesToObject,
   parseNumber,
   validateNumber,
-  ResizeObserver,
+  createResizeObserver,
   FocusTrap,
   pushOpenModal,
   removeOpenModal,
@@ -76,6 +76,7 @@ import {
   clampShift,
   resizeShift
 } from '@vue-js-modal/core'
+import { ModalRegistryKey } from '../keys'
 
 const defaultTransition = 'vm-transition--default'
 const DRAGGING_CLASS = 'vm--dragging'
@@ -91,6 +92,12 @@ const TransitionState = {
 
 export default {
   name: 'VueJsModal',
+  components: {
+    Resizer
+  },
+  inject: {
+    registry: { from: ModalRegistryKey, default: null }
+  },
   props: {
     name: {
       required: true,
@@ -153,7 +160,8 @@ export default {
       default: () => []
     },
     styles: {
-      type: [String, Array, Object]
+      type: [String, Array, Object],
+      default: null
     },
     minWidth: {
       type: Number,
@@ -206,9 +214,7 @@ export default {
       }
     }
   },
-  components: {
-    Resizer
-  },
+  emits: ['before-open', 'opened', 'before-close', 'closed', 'resize'],
   data() {
     return {
       /* Whether the container is rendered (true until leave transitions end) */
@@ -238,76 +244,6 @@ export default {
 
       viewportHeight: 0,
       viewportWidth: 0
-    }
-  },
-  created() {
-    this.setInitialSize()
-  },
-  /**
-   * Sets global listeners
-   */
-  beforeMount() {
-    this.$modal.subscription.$on('toggle', this.onToggle)
-    this.$modal.subscription.$on('hide-all', this.onHideAll)
-
-    window.addEventListener('resize', this.onWindowResize)
-    window.addEventListener('orientationchange', this.onWindowResize)
-
-    this.onWindowResize()
-    /**
-     * Making sure that autoHeight is enabled when using "scrollable"
-     */
-    if (this.scrollable && !this.isAutoHeight) {
-      console.warn(
-        `Modal "${this.name}" has scrollable flag set to true ` +
-          `but height is not "auto" (${this.height})`
-      )
-    }
-
-    window.addEventListener('keyup', this.onEscapeKeyUp)
-  },
-  mounted() {
-    this.resizeObserver = new ResizeObserver(entries => {
-      if (entries.length > 0) {
-        const [entry] = entries
-
-        // Border box: .vm--modal is box-sizing: border-box, and positioning
-        // needs the full size. contentRect would leave out padding.
-        const [box] = entry.borderBoxSize || []
-        const element = entry.target
-
-        this.modal.renderedHeight = box
-          ? box.blockSize
-          : element.offsetHeight || entry.contentRect.height
-        this.modal.renderedWidth = box
-          ? box.inlineSize
-          : element.offsetWidth || entry.contentRect.width
-      }
-    })
-
-    this.$focusTrap = new FocusTrap()
-  },
-  /**
-   * Removes global listeners
-   */
-  beforeDestroy() {
-    this.$modal.subscription.$off('toggle', this.onToggle)
-    this.$modal.subscription.$off('hide-all', this.onHideAll)
-
-    window.removeEventListener('resize', this.onWindowResize)
-    window.removeEventListener('orientationchange', this.onWindowResize)
-
-    window.removeEventListener('keyup', this.onEscapeKeyUp)
-
-    removeOpenModal(this)
-    unlockScroll(this)
-
-    if (this.removeDraggableListeners) {
-      this.removeDraggableListeners()
-    }
-
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect()
     }
   },
   computed: {
@@ -448,6 +384,10 @@ export default {
   },
 
   watch: {
+    name(name, previous) {
+      this.registry?.remove(previous, this)
+      this.registry?.add(name, this)
+    },
     // Prop changes after mount resize the modal (setInitialSize only ran in
     // created and, with reset, on open).
     width() {
@@ -460,6 +400,75 @@ export default {
       if (isReady) {
         this.visible = false
       }
+    }
+  },
+  created() {
+    this.setInitialSize()
+  },
+  /**
+   * Sets global listeners
+   */
+  beforeMount() {
+    this.registry?.add(this.name, this)
+
+    window.addEventListener('resize', this.onWindowResize)
+    window.addEventListener('orientationchange', this.onWindowResize)
+
+    this.onWindowResize()
+    /**
+     * Making sure that autoHeight is enabled when using "scrollable"
+     */
+    if (this.scrollable && !this.isAutoHeight) {
+      console.warn(
+        `Modal "${this.name}" has scrollable flag set to true ` +
+          `but height is not "auto" (${this.height})`
+      )
+    }
+
+    window.addEventListener('keyup', this.onEscapeKeyUp)
+  },
+  mounted() {
+    this.resizeObserver = createResizeObserver(entries => {
+      if (entries.length > 0) {
+        const [entry] = entries
+
+        // Border box: .vm--modal is box-sizing: border-box, and positioning
+        // needs the full size. contentRect would leave out padding.
+        const [box] = entry.borderBoxSize || []
+        const element = entry.target
+
+        this.modal.renderedHeight = box
+          ? box.blockSize
+          : element.offsetHeight || entry.contentRect.height
+        this.modal.renderedWidth = box
+          ? box.inlineSize
+          : element.offsetWidth || entry.contentRect.width
+      }
+    })
+
+    this.trap = new FocusTrap()
+  },
+  /**
+   * Removes global listeners
+   */
+  beforeUnmount() {
+    this.registry?.remove(this.name, this)
+
+    window.removeEventListener('resize', this.onWindowResize)
+    window.removeEventListener('orientationchange', this.onWindowResize)
+
+    window.removeEventListener('keyup', this.onEscapeKeyUp)
+
+    removeOpenModal(this)
+    unlockScroll(this)
+
+    if (this.removeDraggableListeners) {
+      this.removeDraggableListeners()
+    }
+
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect()
+      this.resizeObserver = null
     }
   },
 
@@ -490,16 +499,12 @@ export default {
       this.overlayTransitionState = TransitionState.Leave
     },
 
-    beforeModalTransitionEnter() {
+    beforeModalTransitionEnter(el) {
       this.modalTransitionState = TransitionState.Entering
-
-      this.$nextTick(() => {
-        this.resizeObserver.observe(this.$refs.modal)
-      })
+      this.resizeObserver?.observe(el)
     },
 
     afterModalTransitionEnter() {
-      /* Setup resize ovserver */
       this.modalTransitionState = TransitionState.Enter
 
       if (this.draggable) {
@@ -507,7 +512,7 @@ export default {
       }
 
       if (this.focusTrap) {
-        this.$focusTrap.enable(this.$refs.modal)
+        this.trap.enable(this.$refs.modal)
       }
 
       const event = this.createModalEvent({
@@ -517,16 +522,17 @@ export default {
       this.$emit('opened', event)
     },
 
-    beforeModalTransitionLeave() {
+    // Vue 3 clears template refs before the leave transition: use `el`.
+    beforeModalTransitionLeave(el) {
       this.modalTransitionState = TransitionState.Leaving
-      this.resizeObserver.unobserve(this.$refs.modal)
+      this.resizeObserver?.unobserve(el)
 
       if (this.removeDraggableListeners) {
         this.removeDraggableListeners()
       }
 
-      if (this.$focusTrap.enabled()) {
-        this.$focusTrap.disable()
+      if (this.trap.enabled()) {
+        this.trap.disable()
         this.restoreFocus()
       }
     },
@@ -546,16 +552,6 @@ export default {
       this.$emit('closed', event)
     },
 
-    onToggle(name, state, params) {
-      if (this.name === name) {
-        const nextState = typeof state === 'undefined' ? !this.isOpen : state
-
-        this.toggle(nextState, params)
-      }
-    },
-    onHideAll() {
-      this.toggle(false)
-    },
     /**
      * Initializes modal's size & position,
      * if "reset" flag is set to true - this function will be called
@@ -587,7 +583,7 @@ export default {
       handledEscapes.add(event)
 
       if (this.clickToClose) {
-        this.$modal.hide(this.name)
+        this.toggle(false)
       }
     },
 
@@ -945,8 +941,8 @@ export default {
   transition: all 50ms;
 }
 
-.vm-transition--overlay-enter,
-.vm-transition--overlay-leave-active {
+.vm-transition--overlay-enter-from,
+.vm-transition--overlay-leave-to {
   opacity: 0;
 }
 
@@ -955,8 +951,8 @@ export default {
   transition: all 400ms;
 }
 
-.vm-transition--modal-enter,
-.vm-transition--modal-leave-active {
+.vm-transition--modal-enter-from,
+.vm-transition--modal-leave-to {
   opacity: 0;
   transform: translateY(-20px);
 }
@@ -966,8 +962,8 @@ export default {
   transition: all 2ms;
 }
 
-.vm-transition--default-enter,
-.vm-transition--default-leave-active {
+.vm-transition--default-enter-from,
+.vm-transition--default-leave-to {
   opacity: 0;
 }
 </style>

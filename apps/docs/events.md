@@ -49,6 +49,8 @@ Static modal:
   </modal>
 </template>
 <script>
+import { h } from 'vue'
+
 export default {
   name: 'Example',
   data () {
@@ -87,8 +89,10 @@ export default {
     openModal() {
       this.$modal.show(
         {
-          template: `<span>Hello, {{ name }}!</span>`,
-          props: ['name']
+          props: ['name'],
+          render() {
+            return h('span', `Hello, ${this.name}!`)
+          }
         },
         {
           name: this.name

@@ -7,16 +7,16 @@ import {
   keyup
 } from '../__tests__/helpers'
 
-const localVue = createModalVue()
+const modalVue = createModalVue()
 const wrappers = []
 
-const open = async (propsData, mountOptions) => {
-  const wrapper = mountModal(localVue, propsData, mountOptions)
+const open = async (props, mountOptions) => {
+  const wrapper = mountModal(modalVue, props, mountOptions)
   wrappers.push(wrapper)
   return wrapper
 }
 
-const $modal = () => localVue.prototype.$modal
+const $modal = () => modalVue.$modal
 
 const mouse = (target, type, clientX, clientY) =>
   target.dispatchEvent(
@@ -26,7 +26,7 @@ const mouse = (target, type, clientX, clientY) =>
 beforeEach(() => setViewport(1000, 800))
 
 afterEach(() => {
-  while (wrappers.length) wrappers.pop().destroy()
+  while (wrappers.length) wrappers.pop().unmount()
   document.body.className = ''
 })
 
@@ -175,7 +175,7 @@ describe('opening and closing', () => {
 
   it('stops listening after destroy', async () => {
     const wrapper = await open()
-    wrapper.destroy()
+    wrapper.unmount()
     wrappers.pop()
 
     expect(() => $modal().show('test')).not.toThrow()
@@ -201,6 +201,48 @@ describe('opening and closing', () => {
     $modal().hide('test')
     await settle()
     expect(wrapper.vm.visible).toBe(false)
+  })
+})
+
+describe('ResizeObserver', () => {
+  // jsdom has none; browsers do. Vue 3 clears refs before leave transitions,
+  // so the observer must be given the element, not this.$refs.modal.
+  it('observes the modal element while open and lets go on close', async () => {
+    const calls = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(el) {
+          if (!(el instanceof Element)) throw new TypeError('not an Element')
+          calls.push(['observe', el])
+        }
+        unobserve(el) {
+          if (!(el instanceof Element)) throw new TypeError('not an Element')
+          calls.push(['unobserve', el])
+        }
+        disconnect() {}
+      }
+    )
+    const errors = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const wrapper = await open()
+      $modal().show('test')
+      await settle()
+      const el = wrapper.find('.vm--modal').element
+
+      $modal().hide('test')
+      await settle()
+
+      expect(calls).toEqual([
+        ['observe', el],
+        ['unobserve', el]
+      ])
+      expect(wrapper.emitted('closed')).toHaveLength(1)
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
@@ -421,7 +463,7 @@ describe('scrollable', () => {
     $modal().show('a')
     await settle()
 
-    other.destroy()
+    other.unmount()
     wrappers.splice(wrappers.indexOf(other), 1)
 
     expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
@@ -513,7 +555,7 @@ describe('draggable', () => {
     expect(html.classList.contains('vm--dragging')).toBe(false)
 
     mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
-    wrapper.destroy()
+    wrapper.unmount()
     wrappers.pop()
     expect(html.classList.contains('vm--dragging')).toBe(false)
   })
@@ -560,7 +602,7 @@ describe('draggable', () => {
     const remove = vi.spyOn(document, 'removeEventListener')
 
     mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
-    wrapper.destroy()
+    wrapper.unmount()
     wrappers.pop()
 
     expect(remove).toHaveBeenCalledWith('mousemove', expect.any(Function))

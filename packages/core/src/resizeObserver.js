@@ -1,8 +1,6 @@
-import ResizeObserverPolyfill from 'resize-observer-polyfill'
-
-const observer =
-  typeof window !== 'undefined' && window.ResizeObserver
-    ? ResizeObserver
-    : ResizeObserverPolyfill
-
-export default observer
+/**
+ * Native ResizeObserver, looked up when used (not at import) so the module
+ * is safe to load during server rendering.
+ */
+export const createResizeObserver = callback =>
+  typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(callback)

@@ -12,25 +12,25 @@ let modalEl
  * Mounts the resizer inside a 600x300 "modal" element at offset (200, 250),
  * mirroring how Modal renders it.
  */
-const mountResizer = (propsData = {}) => {
+const mountResizer = (props = {}) => {
   modalEl = document.createElement('div')
   modalEl.style.width = '600px'
   modalEl.style.height = '300px'
   Object.defineProperty(modalEl, 'offsetLeft', { value: 200 })
   Object.defineProperty(modalEl, 'offsetTop', { value: 250 })
-  const slot = document.createElement('div')
-  modalEl.appendChild(slot)
   document.body.appendChild(modalEl)
 
   wrapper = mount(Resizer, {
-    attachTo: slot,
-    propsData: {
+    attachTo: modalEl,
+    props: {
       viewportWidth: 1000,
       viewportHeight: 800,
       resizeEdges: ALL_EDGES,
-      ...propsData
+      ...props
     }
   })
+  // Like in Modal, the resizer's parent is the modal element.
+  modalEl.replaceChildren(wrapper.element)
   return wrapper
 }
 
@@ -51,7 +51,7 @@ beforeEach(() => setViewport(1000, 800))
 
 afterEach(() => {
   mouse(window, 'mouseup', 0, 0)
-  wrapper.destroy()
+  wrapper.unmount()
   modalEl.remove()
 })
 
@@ -67,7 +67,7 @@ describe('Resizer', () => {
   it('shows the corner indicator unless disabled', () => {
     mountResizer()
     expect(wrapper.find('#vue-modal-triangle').exists()).toBe(true)
-    wrapper.destroy()
+    wrapper.unmount()
     modalEl.remove()
 
     mountResizer({ resizeIndicator: false })
@@ -141,7 +141,7 @@ describe('Resizer', () => {
     const remove = vi.spyOn(window, 'removeEventListener')
     mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
 
-    wrapper.destroy()
+    wrapper.unmount()
 
     expect(remove).toHaveBeenCalledWith(
       'mousemove',
@@ -154,7 +154,7 @@ describe('Resizer', () => {
     mountResizer()
     mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
     const vm = wrapper.vm
-    wrapper.destroy()
+    wrapper.unmount()
 
     expect(() => vm.mousemove({ clientX: 850, clientY: 400 })).not.toThrow()
   })

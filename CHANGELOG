@@ -1,3 +1,29 @@
+v 3.0.0
+
+Vue 3 only. Vue 2 stays on 2.x (`npm install vue-js-modal@2`); this release has every 2.0.2 fix.
+
+Migrating from 2.x:
+
+* `Vue.use(VModal, options)` becomes `app.use(VModal, options)`; options are unchanged
+* Custom `transition` / `overlayTransition` CSS: rename `NAME-enter` to `NAME-enter-from` and use `NAME-leave-to` for the leave end state (Vue 3 class names). The built-in transitions are already renamed
+* `slot="top-right"` becomes `<template #top-right>`
+* Dynamic modal slots (5th argument of `show`) are functions: `{ footer: scope => h('i', 'hi') }`
+* Inline `template:` components in `$modal.show()` need Vue's full build; use SFCs or render functions instead
+* Escape and overlay clicks close that modal only, not every modal sharing its name
+* `ResizeObserver` is required (no polyfill is bundled)
+
+Added:
+
+* `useModal()` for the Composition API
+* `vue-js-modal/nocss` and `vue-js-modal/styles.css` entry points; `exports` map; ESM no-CSS build (dist/index.nocss.mjs)
+* `$modal` is typed on every component (`ComponentCustomProperties`)
+
+Changed:
+
+* Modals register with the plugin directly instead of through an event bus
+* resize-observer-polyfill dependency removed; output targets ES2020
+* The dynamic-modal container is removed when the app unmounts
+
 v 2.0.2
 
 * Fix: Escape closes only the top-most open modal; a top-most modal with clickToClose=false swallows it

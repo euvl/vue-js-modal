@@ -10,11 +10,11 @@
     "lint": "eslint src"
   },
   "dependencies": {
-    "vue": "catalog:vue2",
+    "vue": "catalog:",
     "vue-js-modal": "workspace:*"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue2": "catalog:vue2",
+    "@vitejs/plugin-vue": "catalog:",
     "@vue-js-modal/eslint-config": "workspace:*",
     "eslint": "catalog:",
     "sass": "^1.109.0",

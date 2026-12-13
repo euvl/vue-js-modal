@@ -25,6 +25,6 @@
 </template>
 <script>
 export default {
-  name: 'Modal_Draggable'
+  name: 'ModalDraggable'
 }
 </script>

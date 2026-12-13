@@ -1,24 +1,77 @@
-import { UNSUPPORTED_ARGUMENT_ERROR } from './utils/errors'
+import { createVNode, render } from 'vue'
 import { createDivInBody } from '@vue-js-modal/core'
 import ModalsContainer from './components/ModalsContainer.vue'
+import { UNSUPPORTED_ARGUMENT_ERROR } from './utils/errors'
 
-const PluginCore = (Vue, options = {}) => {
-  const subscription = new Vue()
+/**
+ * Modals mounted in the app, by name. Several modals may share a name; they
+ * all respond to it.
+ */
+export const createRegistry = () => {
+  const byName = new Map()
 
+  return {
+    add(name, modal) {
+      if (!byName.has(name)) byName.set(name, new Set())
+      byName.get(name).add(modal)
+    },
+    remove(name, modal) {
+      const modals = byName.get(name)
+      if (!modals) return
+      modals.delete(modal)
+      if (!modals.size) byName.delete(name)
+    },
+    get(name) {
+      return [...(byName.get(name) || [])]
+    },
+    all() {
+      return [...byName.values()].flatMap(modals => [...modals])
+    }
+  }
+}
+
+/**
+ * The $modal API for one app.
+ *
+ * Dynamic modals render in a container appended to <body>, created on first
+ * use (browser only) with the app's context, so globally registered
+ * components, plugins and provides work inside them.
+ */
+export const createModalApi = (
+  app,
+  options = {},
+  registry = createRegistry()
+) => {
   const context = {
-    root: null,
     componentName: options.componentName || 'Modal'
   }
 
+  let container = null
+
+  const getContainer = () => {
+    if (container || typeof document === 'undefined') return container
+
+    const element = createDivInBody()
+    const vnode = createVNode(ModalsContainer)
+    vnode.appContext = app._context
+    render(vnode, element)
+    container = vnode.component.proxy
+
+    app.onUnmount?.(() => {
+      render(null, element)
+      element.remove()
+      container = null
+    })
+
+    return container
+  }
+
   const showStaticModal = (name, params) => {
-    subscription.$emit('toggle', name, true, params)
+    registry.get(name).forEach(modal => modal.toggle(true, params))
   }
 
   /**
    * show(component, componentProps, modalProps, modalEvents, componentSlots)
-   *
-   * The argument order matches the published 2.0.x API; componentSlots was
-   * added last so existing calls keep working.
    */
   const showDynamicModal = (
     component,
@@ -27,32 +80,13 @@ const PluginCore = (Vue, options = {}) => {
     modalEvents,
     componentSlots
   ) => {
-    const container = context.root?.__modalContainer
-    const defaults = options.dynamicDefaults || {}
-
-    container?.add(
+    getContainer()?.add(
       component,
       componentProps,
-      { ...defaults, ...modalProps },
+      { ...options.dynamicDefaults, ...modalProps },
       modalEvents,
       componentSlots
     )
-  }
-
-  /**
-   * Creates a container for modals in the root Vue component.
-   *
-   * @param {Vue} parent
-   */
-  const setDynamicModalContainer = parent => {
-    context.root = parent
-
-    const element = createDivInBody()
-
-    new Vue({
-      parent,
-      render: h => h(ModalsContainer)
-    }).$mount(element)
   }
 
   const show = (...args) => {
@@ -71,26 +105,16 @@ const PluginCore = (Vue, options = {}) => {
   }
 
   const hide = (name, params) => {
-    subscription.$emit('toggle', name, false, params)
-  }
-
-  const hideAll = () => {
-    subscription.$emit('hide-all')
+    registry.get(name).forEach(modal => modal.toggle(false, params))
   }
 
   const toggle = (name, params) => {
-    subscription.$emit('toggle', name, undefined, params)
+    registry.get(name).forEach(modal => modal.toggle(!modal.isOpen, params))
   }
 
-  return {
-    context,
-    subscription,
-    show,
-    hide,
-    hideAll,
-    toggle,
-    setDynamicModalContainer
+  const hideAll = () => {
+    registry.all().forEach(modal => modal.toggle(false))
   }
+
+  return { context, show, hide, hideAll, toggle }
 }
-
-export default PluginCore

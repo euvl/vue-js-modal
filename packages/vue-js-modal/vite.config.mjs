@@ -1,20 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue2'
+import vue from '@vitejs/plugin-vue'
 
 const { version } = JSON.parse(readFileSync('./package.json', 'utf8'))
 
 /**
- * Library build.
+ * Library build. Keeps the 2.x file names so documented imports work:
  *
- * Emits the same files that 2.x has always shipped, so documented deep
- * imports keep working:
- *
- *   dist/index.mjs        ESM, CSS injected at runtime      (package "module")
- *   dist/index.js         UMD, CSS injected at runtime      (package "main")
- *   dist/index.nocss.js   UMD, no CSS (use dist/styles.css)
- *   dist/ssr.index.js     same as index.js   (injection is a no-op without `document`)
- *   dist/ssr.nocss.js     same as index.nocss.js
+ *   dist/index.mjs         ESM, CSS injected at runtime
+ *   dist/index.nocss.mjs   ESM, no CSS (import vue-js-modal/styles.css)
+ *   dist/index.js          UMD, CSS injected at runtime
+ *   dist/index.nocss.js    UMD, no CSS
+ *   dist/ssr.index.js      same as index.js   (injection is a no-op without `document`)
+ *   dist/ssr.nocss.js      same as index.nocss.js
  *   dist/styles.css
  *
  * The CSS injector is appended after the bundle (not prepended) so line
@@ -61,6 +59,11 @@ const legacyOutputs = () => ({
     }
 
     if (options.format === 'es') {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'index.nocss.mjs',
+        source: entry.code
+      })
       entry.code += injectCss(css)
     }
   }
@@ -72,9 +75,7 @@ export default defineConfig({
     __VERSION__: JSON.stringify(version)
   },
   build: {
-    // Vue 2 apps are often still built with webpack 4, which cannot parse
-    // optional chaining / nullish coalescing inside node_modules.
-    target: 'es2019',
+    target: 'es2020',
     emptyOutDir: true,
     sourcemap: false,
     lib: {

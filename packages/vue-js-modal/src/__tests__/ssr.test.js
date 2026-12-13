@@ -1,16 +1,16 @@
 // @vitest-environment node
 //
-// Server rendering, with no DOM. Replaces the manual examples/nuxt app.
-import Vue from 'vue'
-import { createRenderer } from 'vue-server-renderer'
+// Server rendering, with no DOM.
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 
-import VModal from '../index.js'
+import VModal, { Modal, Dialog } from '../index.js'
 
-const render = (template, setup = {}) => {
-  const LocalVue = Vue.extend()
-  const app = new LocalVue({ template, ...setup })
-  return createRenderer().renderToString(app)
+const render = (component, options = { dialog: true }) => {
+  const app = createSSRApp(component)
+  app.use(VModal, options)
+  return renderToString(app)
 }
 
 describe('server rendering', () => {
@@ -19,30 +19,32 @@ describe('server rendering', () => {
     expect(typeof document).toBe('undefined')
   })
 
-  it('installs the plugin and renders closed modals and the dialog', async () => {
-    Vue.use(VModal, { dialog: true })
-
-    const html = await render(`
-      <div id="app">
-        <modal name="static">Hello</modal>
-        <v-dialog />
-      </div>
-    `)
+  it('renders closed modals and the dialog as placeholders', async () => {
+    const html = await render({
+      render: () =>
+        h('div', { id: 'app' }, [
+          h(Modal, { name: 'static' }, () => 'Hello'),
+          h(Dialog)
+        ])
+    })
 
     expect(html).toContain('id="app"')
-    // Closed modals render nothing but their placeholder comment.
     expect(html).not.toContain('Hello')
     expect(html).not.toContain('vm--modal')
   })
 
   it('accepts $modal calls during render without touching the DOM', async () => {
-    const html = await render('<p>{{ status }}</p>', {
+    const html = await render({
       data: () => ({ status: '' }),
-      serverPrefetch() {
+      async serverPrefetch() {
         this.$modal.show('static')
+        this.$modal.show({ render: () => h('div') })
         this.$modal.hide('static')
         this.$modal.hideAll()
         this.status = 'ok'
+      },
+      render() {
+        return h('p', this.status)
       }
     })
 

@@ -13,17 +13,17 @@ import {
   settle
 } from '../__tests__/helpers'
 
-const localVue = createModalVue()
+const modalVue = createModalVue()
 let wrapper
 
-const geometry = (propsData = {}, viewport = [1000, 800]) => {
+const geometry = (props = {}, viewport = [1000, 800]) => {
   setViewport(...viewport)
-  wrapper = mountModal(localVue, propsData)
+  wrapper = mountModal(modalVue, props)
   return wrapper.vm
 }
 
 beforeEach(() => setViewport(1000, 800))
-afterEach(() => wrapper && wrapper.destroy())
+afterEach(() => wrapper && wrapper.unmount())
 
 describe('size', () => {
   it('uses the default 600x300 in px', () => {

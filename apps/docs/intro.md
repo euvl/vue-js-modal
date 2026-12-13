@@ -72,18 +72,17 @@ this.$modal.show(
 
 ---
 
-Using **inline** component definition:
+Using an **inline** component with a render function:
 
 ```js
+import { h } from 'vue'
+
 this.$modal.show(
   {
-    template: `
-      <div>
-        <h1>This is created inline</h1>
-        <p>{{ text }}</p>
-      </div>
-    `,
-    props: ['text']
+    props: ['text'],
+    render() {
+      return h('div', [h('h1', 'This is created inline'), h('p', this.text)])
+    }
   },
   { text: 'This text is passed as a property' },
   { height: 'auto' },
@@ -91,17 +90,20 @@ this.$modal.show(
 )
 ```
 
+Inline `template:` strings work only with Vue's full build (`vue/dist/vue.esm-bundler.js`), which includes the template compiler.
+
 Other than defining the `name` modal parameter, it's also possible to close dynamic modals by emitting `'close'` event:
 
-```js{5}
-this.$modal.show({
-  template: `
-    <div>
-      <p>Close using this button:</p>
-      <button @click="$emit('close')">Close</button>
-    </div>
-  `
-})
+```vue{4}
+<!-- Confirm.vue -->
+<template>
+  <p>Close using this button:</p>
+  <button @click="$emit('close')">Close</button>
+</template>
+```
+
+```js
+this.$modal.show(Confirm)
 ```
 
 It is possible to set default property values for dynamic modals:
@@ -109,7 +111,7 @@ It is possible to set default property values for dynamic modals:
 ```js{4-8}
 import VModal from 'vue-js-modal'
 
-Vue.use(VModal, {
+app.use(VModal, {
   dynamicDefaults: {
     draggable: true,
     resizable: true,
@@ -123,7 +125,7 @@ Vue.use(VModal, {
 Dialog is a simplified version of the modal which has most parameters set by default and is useful for quick prototyping, alerts, etc. Dialog is merely an example of how easy it is to create modals that fit your project needs. Nevertheless, you can use it if you set `dialog: true` in plugin configuration:
 
 ```js
-Vue.use(VModal, { dialog: true })
+app.use(VModal, { dialog: true })
 ```
 
 And include this component in your project:

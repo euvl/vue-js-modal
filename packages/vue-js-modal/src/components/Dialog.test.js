@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
+import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import Dialog from './Dialog.vue'
 import {
@@ -8,26 +9,25 @@ import {
   settle
 } from '../__tests__/helpers'
 
-const localVue = createModalVue({ dialog: true })
+const modalVue = createModalVue({ dialog: true })
 let wrapper
 
-const mountDialog = (propsData = {}) => {
+const mountDialog = (props = {}) => {
   setViewport(1000, 800)
   wrapper = mount(Dialog, {
-    localVue,
-    propsData,
+    props,
     attachTo: mountPoint(),
-    stubs: { transition: false }
+    global: { plugins: [modalVue.plugin], stubs: { transition: false } }
   })
   return wrapper
 }
 
 const showDialog = async params => {
-  localVue.prototype.$modal.show('dialog', params)
+  modalVue.$modal.show('dialog', params)
   await settle()
 }
 
-afterEach(() => wrapper && wrapper.destroy())
+afterEach(() => wrapper && wrapper.unmount())
 
 describe('Dialog', () => {
   it('renders title, text and buttons from show() params', async () => {
@@ -42,10 +42,10 @@ describe('Dialog', () => {
     expect(wrapper.find('.vue-dialog-content b').text()).toBe('cannot')
 
     const buttons = wrapper.findAll('.vue-dialog-buttons button')
-    expect(buttons.wrappers.map(b => b.text())).toEqual(['Cancel', 'Delete'])
-    expect(buttons.at(0).classes()).toContain('vue-dialog-button')
-    expect(buttons.at(1).classes()).toEqual(['danger'])
-    expect(buttons.at(0).attributes('style')).toContain('flex: 1 1 50%')
+    expect(buttons.map(b => b.text())).toEqual(['Cancel', 'Delete'])
+    expect(buttons[0].classes()).toContain('vue-dialog-button')
+    expect(buttons[1].classes()).toEqual(['danger'])
+    expect(buttons[0].attributes('style')).toContain('flex: 1 1 50%')
   })
 
   it('is a 400px adaptive, auto-height modal named "dialog" with a focus trap', async () => {
@@ -78,7 +78,7 @@ describe('Dialog', () => {
     mountDialog()
     await showDialog({ buttons: [{ title: 'A' }, { title: 'B', handler }] })
 
-    await wrapper.findAll('.vue-dialog-buttons button').at(1).trigger('click')
+    await wrapper.findAll('.vue-dialog-buttons button')[1].trigger('click')
 
     expect(handler).toHaveBeenCalledWith(1, expect.any(MouseEvent), {
       source: 'click'
@@ -97,7 +97,7 @@ describe('Dialog', () => {
   it('renders a custom component with props instead of text', async () => {
     const Body = {
       props: ['who'],
-      render(h) {
+      render() {
         return h('p', { class: 'body' }, `hi ${this.who}`)
       }
     }
@@ -110,7 +110,7 @@ describe('Dialog', () => {
   it('re-emits lifecycle events and clears params on close', async () => {
     mountDialog()
     await showDialog({ title: 'T' })
-    localVue.prototype.$modal.hide('dialog')
+    modalVue.$modal.hide('dialog')
     await settle()
 
     expect(Object.keys(wrapper.emitted())).toEqual(
@@ -125,11 +125,10 @@ describe('Dialog', () => {
   })
 
   it('keeps its content when before-closed cancels the close', async () => {
-    mountDialog()
-    wrapper.vm.$on('before-closed', event => event.cancel())
+    mountDialog({ onBeforeClosed: event => event.cancel() })
     await showDialog({ title: 'Still here', buttons: [{ title: 'OK' }] })
 
-    localVue.prototype.$modal.hide('dialog')
+    modalVue.$modal.hide('dialog')
     await settle()
 
     expect(wrapper.find('.vue-dialog-content-title').text()).toBe('Still here')
@@ -140,7 +139,7 @@ describe('Dialog', () => {
     mountDialog()
     await showDialog({ title: 'Fading' })
 
-    localVue.prototype.$modal.hide('dialog')
+    modalVue.$modal.hide('dialog')
     await wrapper.vm.$nextTick()
 
     expect(wrapper.find('.vue-dialog-content-title').text()).toBe('Fading')

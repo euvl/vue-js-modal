@@ -27,6 +27,6 @@
 </template>
 <script>
 export default {
-  name: 'Modal_Resizable'
+  name: 'ModalResizable'
 }
 </script>

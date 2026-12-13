@@ -3,37 +3,42 @@
  * renders through the ModalsContainer that the plugin mounts into <body>.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { createApp, h } from 'vue'
 import { createModalVue, setViewport, settle } from '../__tests__/helpers'
 
-let localVue
+let app
 let root
 
 const Content = {
   name: 'Content',
   props: ['text'],
-  render(h) {
+  emits: ['close'],
+  render() {
     return h('div', { class: 'content' }, [
       h('span', { class: 'text' }, this.text),
-      this.$scopedSlots.footer && this.$scopedSlots.footer({ answer: 42 }),
+      this.$slots.footer?.({ answer: 42 }),
       h('button', {
         class: 'close',
-        on: { click: () => this.$emit('close', { via: 'button' }) }
+        onClick: () => this.$emit('close', { via: 'button' })
       })
     ])
   }
 }
 
-const containerModals = () => root.__modalContainer.modals
+/** The container's list of dynamic modals (internal state). */
+const containerModals = () =>
+  document.getElementById('modals-container')?.__vueParentComponent.proxy
+    .modals ?? []
 
 beforeEach(() => {
   setViewport(1000, 800)
-  localVue = createModalVue({ dynamicDefaults: { draggable: true } })
-  root = new localVue({ render: h => h('div') }).$mount()
-  root.$modal // first access mounts the container
+  const { plugin } = createModalVue({ dynamicDefaults: { draggable: true } })
+  app = createApp({ render: () => h('div') }).use(plugin)
+  root = app.mount(document.createElement('div'))
 })
 
 afterEach(() => {
-  root.$modal.hideAll()
+  app.unmount()
   document.body.innerHTML = ''
 })
 
@@ -101,7 +106,7 @@ describe('dynamic modals', () => {
       {},
       {},
       {
-        footer: ({ answer }) => root.$createElement('i', `answer ${answer}`)
+        footer: ({ answer }) => h('i', `answer ${answer}`)
       }
     )
     await settle()

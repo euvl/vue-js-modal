@@ -7,7 +7,8 @@ import {
   windowWidthWithoutScrollbar,
   stringStylesToObject,
   isInput,
-  getTouchEvent
+  getTouchEvent,
+  createResizeObserver
 } from './index'
 import { setViewport } from '@vue-js-modal/test-utils'
 
@@ -141,13 +142,24 @@ describe('getTouchEvent', () => {
   })
 })
 
-describe('resizeObserver', () => {
-  it('prefers the native ResizeObserver when present', async () => {
-    class Native {}
+describe('createResizeObserver', () => {
+  it('uses the native ResizeObserver', () => {
+    const Native = vi.fn(function (callback) {
+      this.callback = callback
+    })
     vi.stubGlobal('ResizeObserver', Native)
-    vi.resetModules()
-    const { default: Observer } = await import('./resizeObserver')
-    expect(Observer).toBe(Native)
+    const callback = () => {}
+
+    const observer = createResizeObserver(callback)
+
+    expect(observer).toBeInstanceOf(Native)
+    expect(observer.callback).toBe(callback)
+    vi.unstubAllGlobals()
+  })
+
+  it('returns null where there is none (server, old jsdom)', () => {
+    vi.stubGlobal('ResizeObserver', undefined)
+    expect(createResizeObserver(() => {})).toBeNull()
     vi.unstubAllGlobals()
   })
 })

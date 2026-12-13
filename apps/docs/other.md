@@ -26,4 +26,4 @@ Check out my other projects:
 
 ## Browser support
 
-The builds target ES2019 and work in all current browsers. Internet Explorer is not supported.
+The builds target ES2020 and work in all current browsers. `ResizeObserver` is required (all browsers since 2020); Internet Explorer is not supported.
