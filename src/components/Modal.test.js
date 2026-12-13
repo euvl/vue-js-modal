@@ -229,24 +229,52 @@ describe('closing by the user', () => {
     expect(wrapper.vm.visible).toBe(true)
   })
 
-  // Every modal listens on window, so one Escape closes the whole stack.
-  it.fails(
-    'BUG: Escape closes only the top-most of stacked modals',
-    async () => {
-      const bottom = await open({ name: 'bottom' })
-      const top = await open({ name: 'top' })
-      $modal().show('bottom')
-      await settle()
-      $modal().show('top')
-      await settle()
+  it('Escape closes only the top-most of stacked modals', async () => {
+    const bottom = await open({ name: 'bottom' })
+    const top = await open({ name: 'top' })
+    $modal().show('bottom')
+    await settle()
+    $modal().show('top')
+    await settle()
 
-      keyup(window, 27, 'Escape')
-      await settle()
+    keyup(window, 27, 'Escape')
+    await settle()
 
-      expect(top.vm.visible).toBe(false)
-      expect(bottom.vm.visible).toBe(true)
-    }
-  )
+    expect(top.vm.visible).toBe(false)
+    expect(bottom.vm.visible).toBe(true)
+
+    keyup(window, 27, 'Escape')
+    await settle()
+
+    expect(bottom.vm.visible).toBe(false)
+  })
+
+  it('a top-most modal with clickToClose=false swallows Escape', async () => {
+    const bottom = await open({ name: 'bottom' })
+    const top = await open({ name: 'top', clickToClose: false })
+    $modal().show('bottom')
+    await settle()
+    $modal().show('top')
+    await settle()
+
+    keyup(window, 27, 'Escape')
+    await settle()
+
+    expect(top.vm.visible).toBe(true)
+    expect(bottom.vm.visible).toBe(true)
+  })
+
+  it('reads clickToClose when Escape is pressed, not at mount', async () => {
+    const wrapper = await open({ clickToClose: false })
+    $modal().show('test')
+    await settle()
+
+    await wrapper.setProps({ clickToClose: true })
+    keyup(window, 27, 'Escape')
+    await settle()
+
+    expect(wrapper.vm.visible).toBe(false)
+  })
 })
 
 describe('scrollable', () => {
@@ -269,13 +297,40 @@ describe('scrollable', () => {
     expect(wrapper.find('.vm--container').classes()).toContain('scrollable')
   })
 
+  it('keeps the lock until the last scrollable modal closes', async () => {
+    await open({ name: 'a', scrollable: true, height: 'auto' })
+    await open({ name: 'b', scrollable: true, height: 'auto' })
+    $modal().show('a')
+    $modal().show('b')
+    await settle()
+
+    $modal().hide('a')
+    await settle()
+    expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
+
+    $modal().hide('b')
+    await settle()
+    expect(document.body.classList.contains('vm--block-scroll')).toBe(false)
+  })
+
+  it('does not lock scroll when before-open is cancelled', async () => {
+    await open(
+      { scrollable: true, height: 'auto' },
+      { listeners: { 'before-open': event => event.cancel() } }
+    )
+    $modal().show('test')
+    await settle()
+
+    expect(document.body.classList.contains('vm--block-scroll')).toBe(false)
+  })
+
   it('warns when scrollable is used without height: auto', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     await open({ scrollable: true })
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('scrollable'))
   })
 
-  it.fails('BUG: a cancelled before-close keeps the scroll lock', async () => {
+  it('a cancelled before-close keeps the scroll lock', async () => {
     await open(
       { scrollable: true, height: 'auto' },
       { listeners: { 'before-close': event => event.cancel() } }
@@ -289,20 +344,17 @@ describe('scrollable', () => {
     expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
   })
 
-  it.fails(
-    "BUG: destroying an unrelated modal keeps another modal's scroll lock",
-    async () => {
-      await open({ name: 'a', scrollable: true, height: 'auto' })
-      const other = await open({ name: 'b' })
-      $modal().show('a')
-      await settle()
+  it("destroying an unrelated modal keeps another modal's scroll lock", async () => {
+    await open({ name: 'a', scrollable: true, height: 'auto' })
+    const other = await open({ name: 'b' })
+    $modal().show('a')
+    await settle()
 
-      other.destroy()
-      wrappers.splice(wrappers.indexOf(other), 1)
+    other.destroy()
+    wrappers.splice(wrappers.indexOf(other), 1)
 
-      expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
-    }
-  )
+    expect(document.body.classList.contains('vm--block-scroll')).toBe(true)
+  })
 })
 
 describe('reset', () => {

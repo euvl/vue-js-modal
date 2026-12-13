@@ -65,6 +65,13 @@ import {
 import { parseNumber, validateNumber } from '../utils/parser'
 import ResizeObserver from '../utils/resizeObserver'
 import FocusTrap from '../utils/focusTrap'
+import {
+  pushOpenModal,
+  removeOpenModal,
+  isTopModal,
+  lockScroll,
+  unlockScroll
+} from '../utils/openModals'
 
 const defaultTransition = 'vm-transition--default'
 
@@ -245,9 +252,7 @@ export default {
       )
     }
 
-    if (this.clickToClose) {
-      window.addEventListener('keyup', this.onEscapeKeyUp)
-    }
+    window.addEventListener('keyup', this.onEscapeKeyUp)
   },
   mounted() {
     this.resizeObserver = new ResizeObserver(entries => {
@@ -269,13 +274,10 @@ export default {
     window.removeEventListener('resize', this.onWindowResize)
     window.removeEventListener('orientationchange', this.onWindowResize)
 
-    if (this.clickToClose) {
-      window.removeEventListener('keyup', this.onEscapeKeyUp)
-    }
-    /**
-     * Removes blocked scroll
-     */
-    document.body.classList.remove('vm--block-scroll')
+    window.removeEventListener('keyup', this.onEscapeKeyUp)
+
+    removeOpenModal(this)
+    unlockScroll(this)
   },
   computed: {
     /**
@@ -537,8 +539,14 @@ export default {
       this.modal.heightType = height.type
     },
 
+    /**
+     * Only the top-most open modal reacts to Escape, so stacked modals close
+     * one at a time. A top-most modal with clickToClose=false swallows it.
+     */
     onEscapeKeyUp(event) {
-      if (event.which === 27 && this.visible) {
+      const isEscape = event.key === 'Escape' || event.which === 27
+
+      if (isEscape && this.clickToClose && isTopModal(this)) {
         this.$modal.hide(this.name)
       }
     },
@@ -645,10 +653,6 @@ export default {
         this.shiftTop = 0
       }
 
-      if (this.scrollable) {
-        document.body.classList.add('vm--block-scroll')
-      }
-
       let cancelEvent = false
 
       const cancel = () => {
@@ -664,12 +668,14 @@ export default {
       this.$emit('before-open', event)
 
       if (cancelEvent) {
-        if (this.scrollable) {
-          document.body.classList.remove('vm--block-scroll')
-        }
-
         return
       }
+
+      if (this.scrollable) {
+        lockScroll(this)
+      }
+
+      pushOpenModal(this)
       /**
        * Need to unfocus previously focused element, otherwise
        * all keypress events (ESC press, for example) will trigger on that element.
@@ -684,10 +690,6 @@ export default {
     },
 
     close(params) {
-      if (this.scrollable) {
-        document.body.classList.remove('vm--block-scroll')
-      }
-
       let cancelEvent = false
 
       const cancel = () => {
@@ -705,6 +707,9 @@ export default {
       if (cancelEvent) {
         return
       }
+
+      unlockScroll(this)
+      removeOpenModal(this)
 
       this.startTransitionLeave()
     },
