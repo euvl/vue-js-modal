@@ -11,17 +11,19 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # Vitest and jsdom support the even-numbered (LTS) Node lines.
-        node: [22, 24]
+        # Supported LTS lines: 26 (active), 24 and 22 (maintenance).
+        node: [22, 24, 26]
     steps:
-      # Only GitHub-owned actions; pnpm comes from Corepack (bundled with
-      # Node 22/24) at the version pinned in package.json "packageManager".
+      # Only GitHub-owned actions; pnpm comes from Corepack at the version
+      # pinned in package.json "packageManager".
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           # pnpm is enabled after this step, so it cannot cache the store.
           package-manager-cache: false
+      # Node 25+ no longer bundles Corepack.
+      - run: npm install --global corepack@latest
       - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
