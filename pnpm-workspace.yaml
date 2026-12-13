@@ -41,3 +41,14 @@ packageExtensions:
   vue-template-compiler:
     peerDependencies:
       vue: 2.7.16
+
+# Patched versions for dev-only transitive dependencies (Dependabot alerts).
+# Drop each one when its parent updates.
+overrides:
+  # vitepress 1.6 pins vite 5
+  vitepress>vite: ^6.4.6
+  # vue-server-renderer 2.7 (SSR test)
+  serialize-javascript: ^7.1.5
+  # @vue/test-utils 1 > pretty > js-beautify
+  js-beautify>glob: ^13.0.7
+  editorconfig>minimatch: ^11.0.12
