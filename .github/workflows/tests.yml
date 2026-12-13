@@ -14,12 +14,13 @@ jobs:
         # Vitest and jsdom support the even-numbered (LTS) Node lines.
         node: [22, 24]
     steps:
+      # Only GitHub-owned actions; pnpm comes from Corepack (bundled with
+      # Node 22/24) at the version pinned in package.json "packageManager".
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
+      - run: corepack enable pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test:types
