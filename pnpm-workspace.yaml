@@ -28,4 +28,5 @@ catalogs:
 # Dependency install scripts are opt-in (pnpm 11). None of these are needed:
 # esbuild only verifies its platform binary.
 allowBuilds:
+  '@parcel/watcher': false
   esbuild: false
