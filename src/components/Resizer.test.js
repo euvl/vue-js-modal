@@ -136,10 +136,7 @@ describe('Resizer', () => {
     expect(wrapper.vm.clicked).toBe(false)
   })
 
-  // Destroying the modal mid-drag (e.g. it is hidden programmatically)
-  // leaves the window listeners attached; every mousemove then throws
-  // "Cannot read properties of null (reading 'style')" until mouseup.
-  it.fails('BUG: removes window listeners if destroyed mid-drag', () => {
+  it('removes window listeners if destroyed mid-drag', () => {
     mountResizer()
     const remove = vi.spyOn(window, 'removeEventListener')
     mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
@@ -153,15 +150,33 @@ describe('Resizer', () => {
     )
   })
 
-  it.fails('BUG: supports touch input', () => {
+  it('does not throw on pointer moves after being destroyed mid-drag', () => {
+    mountResizer()
+    mouse(wrapper.find('.vue-modal-right').element, 'mousedown', 800, 400)
+    const vm = wrapper.vm
+    wrapper.destroy()
+
+    expect(() => vm.mousemove({ clientX: 850, clientY: 400 })).not.toThrow()
+  })
+
+  it('supports touch input', () => {
     mountResizer()
     const handle = wrapper.find('.vue-modal-right').element
-    handle.dispatchEvent(
-      new TouchEvent('touchstart', {
-        bubbles: true,
-        touches: [{ clientX: 800, clientY: 400, target: handle, identifier: 0 }]
-      })
-    )
-    expect(wrapper.vm.clicked).toBe(true)
+    const touch = (target, type, clientX, clientY) => {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      event.touches = type === 'touchend' ? [] : [{ clientX, clientY }]
+      target.dispatchEvent(event)
+    }
+
+    touch(handle, 'touchstart', 800, 400)
+    touch(window, 'touchmove', 850, 400)
+    touch(window, 'touchend')
+
+    expect(wrapper.emitted('resize')[0][0].size).toEqual({
+      width: 650,
+      height: 300
+    })
+    expect(wrapper.emitted('resize-stop')).toHaveLength(1)
+    expect(wrapper.vm.clicked).toBe(false)
   })
 })

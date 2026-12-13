@@ -445,6 +445,34 @@ describe('draggable', () => {
     mouse(document, 'mouseup', 50, 50)
   })
 
+  it('stops dragging when the modal is destroyed mid-drag', async () => {
+    const wrapper = await open({ draggable: true })
+    $modal().show('test')
+    await settle()
+    const remove = vi.spyOn(document, 'removeEventListener')
+
+    mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
+    wrapper.destroy()
+    wrappers.pop()
+
+    expect(remove).toHaveBeenCalledWith('mousemove', expect.any(Function))
+    expect(remove).toHaveBeenCalledWith('mouseup', expect.any(Function))
+  })
+
+  it('stops dragging when the modal starts closing', async () => {
+    const wrapper = await open({ draggable: true })
+    $modal().show('test')
+    await settle()
+
+    mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
+    $modal().hide('test')
+    await settle()
+    const shift = wrapper.vm.shiftLeft
+    mouse(document, 'mousemove', 300, 300)
+
+    expect(wrapper.vm.shiftLeft).toBe(shift)
+  })
+
   it('does not start a drag from form inputs', async () => {
     const wrapper = await open(
       { draggable: true },

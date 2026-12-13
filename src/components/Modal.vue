@@ -281,6 +281,14 @@ export default {
 
     removeOpenModal(this)
     unlockScroll(this)
+
+    if (this.removeDraggableListeners) {
+      this.removeDraggableListeners()
+    }
+
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect()
+    }
   },
   computed: {
     /**
@@ -508,6 +516,10 @@ export default {
     beforeModalTransitionLeave() {
       this.modalTransitionState = TransitionState.Leaving
       this.resizeObserver.unobserve(this.$refs.modal)
+
+      if (this.removeDraggableListeners) {
+        this.removeDraggableListeners()
+      }
 
       if (this.$focusTrap.enabled()) {
         this.$focusTrap.disable()
@@ -762,6 +774,10 @@ export default {
     addDraggableListeners() {
       const dragger = this.getDraggableElement()
 
+      if (this.removeDraggableListeners) {
+        this.removeDraggableListeners()
+      }
+
       if (dragger) {
         let startX = 0
         let startY = 0
@@ -776,6 +792,8 @@ export default {
           }
 
           let { clientX, clientY } = getTouchEvent(event)
+
+          removeDocumentListeners()
 
           document.addEventListener('mousemove', handleDraggableMousemove)
           document.addEventListener('touchmove', handleDraggableMousemove)
@@ -801,18 +819,30 @@ export default {
 
         const handleDraggableMouseup = event => {
           this.ensureShiftInWindowBounds()
+          removeDocumentListeners()
 
+          event.preventDefault()
+        }
+
+        const removeDocumentListeners = () => {
           document.removeEventListener('mousemove', handleDraggableMousemove)
           document.removeEventListener('touchmove', handleDraggableMousemove)
 
           document.removeEventListener('mouseup', handleDraggableMouseup)
           document.removeEventListener('touchend', handleDraggableMouseup)
-
-          event.preventDefault()
         }
 
         dragger.addEventListener('mousedown', handleDraggableMousedown)
         dragger.addEventListener('touchstart', handleDraggableMousedown)
+
+        this.removeDraggableListeners = () => {
+          removeDocumentListeners()
+
+          dragger.removeEventListener('mousedown', handleDraggableMousedown)
+          dragger.removeEventListener('touchstart', handleDraggableMousedown)
+
+          this.removeDraggableListeners = null
+        }
       }
     },
 

@@ -21,7 +21,7 @@
   </div>
 </template>
 <script>
-import { inRange, windowWidthWithoutScrollbar } from '../utils'
+import { inRange, windowWidthWithoutScrollbar, getTouchEvent } from '../utils'
 
 export default {
   name: 'VueJsModalResizer',
@@ -70,6 +70,10 @@ export default {
   },
   mounted() {
     this.$el.addEventListener('mousedown', this.start, false)
+    this.$el.addEventListener('touchstart', this.start, false)
+  },
+  beforeDestroy() {
+    this.removeWindowListeners()
   },
   computed: {
     className() {
@@ -83,27 +87,37 @@ export default {
   },
   methods: {
     start(event) {
-      this.targetClass = event.target.className
+      const { clientX, clientY } = getTouchEvent(event)
+
+      // First class only: the corner handle also gets "clicked" while active.
+      this.targetClass = event.target.classList[0] || ''
       this.clicked = true
-      this.initialX = event.clientX
-      this.initialY = event.clientY
+      this.initialX = clientX
+      this.initialY = clientY
 
       window.addEventListener('mousemove', this.mousemove, false)
       window.addEventListener('mouseup', this.stop, false)
+      window.addEventListener('touchmove', this.mousemove, false)
+      window.addEventListener('touchend', this.stop, false)
 
       event.stopPropagation()
       event.preventDefault()
     },
 
+    removeWindowListeners() {
+      window.removeEventListener('mousemove', this.mousemove, false)
+      window.removeEventListener('mouseup', this.stop, false)
+      window.removeEventListener('touchmove', this.mousemove, false)
+      window.removeEventListener('touchend', this.stop, false)
+    },
+
     stop() {
-      this.clicked = false
       this.clicked = false
       this.targetClass = ''
       this.initialX = 0
       this.initialY = 0
 
-      window.removeEventListener('mousemove', this.mousemove, false)
-      window.removeEventListener('mouseup', this.stop, false)
+      this.removeWindowListeners()
 
       this.$emit('resize-stop', {
         element: this.$el.parentElement,
@@ -114,9 +128,12 @@ export default {
     mousemove(event) {
       this.resize(event)
     },
-    resize(event) {
+    resize(pointerEvent) {
       var el = this.$el.parentElement
 
+      if (!el) return
+
+      var event = getTouchEvent(pointerEvent)
       var width = event.clientX
       var height = event.clientY
       var styleWidth = parseInt(el.style.width.replace('px', ''))
@@ -127,68 +144,66 @@ export default {
       if (event.clientY > this.viewportHeight || event.clientY < 0) return
 
       //Calcualte new  Widht/Height based on direction
-      if (el) {
-        switch (this.targetClass) {
-          case 'vue-modal-right':
-            width = width - el.offsetLeft
-            height = styleHeight
-            break
-          case 'vue-modal-left':
-            height = styleHeight
-            width = styleWidth + (this.initialX - event.clientX)
-            break
-          case 'vue-modal-top':
-            width = styleWidth
-            height = styleHeight + (this.initialY - event.clientY)
-            break
-          case 'vue-modal-bottom':
-            width = styleWidth
-            height = height - el.offsetTop
-            break
-          case 'vue-modal-bottomRight':
-            width = width - el.offsetLeft
-            height = height - el.offsetTop
-            break
-          case 'vue-modal-topRight':
-            width = width - el.offsetLeft
-            height = styleHeight + (this.initialY - event.clientY)
-            break
-          case 'vue-modal-bottomLeft':
-            width = styleWidth + (this.initialX - event.clientX)
-            height = height - el.offsetTop
-            break
-          case 'vue-modal-topLeft':
-            width = styleWidth + (this.initialX - event.clientX)
-            height = styleHeight + (this.initialY - event.clientY)
-            break
-          default:
-            console.error('Incorrrect/no resize direction.')
-        }
-
-        const maxWidth = Math.min(windowWidthWithoutScrollbar(), this.maxWidth)
-        const maxHeight = Math.min(window.innerHeight, this.maxHeight)
-        width = inRange(this.minWidth, maxWidth, width)
-        height = inRange(this.minHeight, maxHeight, height)
-        this.initialX = event.clientX
-        this.initialY = event.clientY
-
-        this.size = { width, height }
-
-        //Calculate growth in each dimension to be used when shifting the modal.
-        const dimGrowth = {
-          width: width - styleWidth,
-          height: height - styleHeight
-        }
-
-        el.style.width = width + 'px'
-        el.style.height = height + 'px'
-        this.$emit('resize', {
-          element: el,
-          size: this.size,
-          direction: this.targetClass,
-          dimGrowth: dimGrowth
-        })
+      switch (this.targetClass) {
+        case 'vue-modal-right':
+          width = width - el.offsetLeft
+          height = styleHeight
+          break
+        case 'vue-modal-left':
+          height = styleHeight
+          width = styleWidth + (this.initialX - event.clientX)
+          break
+        case 'vue-modal-top':
+          width = styleWidth
+          height = styleHeight + (this.initialY - event.clientY)
+          break
+        case 'vue-modal-bottom':
+          width = styleWidth
+          height = height - el.offsetTop
+          break
+        case 'vue-modal-bottomRight':
+          width = width - el.offsetLeft
+          height = height - el.offsetTop
+          break
+        case 'vue-modal-topRight':
+          width = width - el.offsetLeft
+          height = styleHeight + (this.initialY - event.clientY)
+          break
+        case 'vue-modal-bottomLeft':
+          width = styleWidth + (this.initialX - event.clientX)
+          height = height - el.offsetTop
+          break
+        case 'vue-modal-topLeft':
+          width = styleWidth + (this.initialX - event.clientX)
+          height = styleHeight + (this.initialY - event.clientY)
+          break
+        default:
+          console.error('Incorrrect/no resize direction.')
       }
+
+      const maxWidth = Math.min(windowWidthWithoutScrollbar(), this.maxWidth)
+      const maxHeight = Math.min(window.innerHeight, this.maxHeight)
+      width = inRange(this.minWidth, maxWidth, width)
+      height = inRange(this.minHeight, maxHeight, height)
+      this.initialX = event.clientX
+      this.initialY = event.clientY
+
+      this.size = { width, height }
+
+      //Calculate growth in each dimension to be used when shifting the modal.
+      const dimGrowth = {
+        width: width - styleWidth,
+        height: height - styleHeight
+      }
+
+      el.style.width = width + 'px'
+      el.style.height = height + 'px'
+      this.$emit('resize', {
+        element: el,
+        size: this.size,
+        direction: this.targetClass,
+        dimGrowth: dimGrowth
+      })
     }
   }
 }
