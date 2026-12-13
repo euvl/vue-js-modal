@@ -9,7 +9,7 @@ The library supports 2 types of modals - static and dynamic.
 
 Modals are defined by simply using the `<modal />` component. To control it's visibility - use `$modal.show` / `$modal.hide` functions, for example:
 
-```html{2,4,12,15}
+```vue{2,4,12,15}
 <template>
     <modal name="my-first-modal">
         This is my first modal
@@ -160,6 +160,7 @@ this.$modal.show('dialog', {
   ]
 })
 ```
+
 Note that the name should be `'dialog'`!
 
 `title`, `text` and button titles are rendered as HTML. If they can contain user input, render them as plain text instead:

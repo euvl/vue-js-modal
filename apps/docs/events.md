@@ -4,7 +4,7 @@
 
 #### `@before-open`
 
-Emits while modal is still invisible, but was added to the DOM. Further opening of the modal can be blocked from this event listener by calling `event.cancel()` .           
+Emits while modal is still invisible, but was added to the DOM. Further opening of the modal can be blocked from this event listener by calling `event.cancel()` .
 
 ---
 
@@ -20,8 +20,8 @@ Emits before modal is going to be closed. Further closing of the modal can be bl
 
 ---
 
-#### `@closed` 
- 
+#### `@closed`
+
 Emits right before modal is destroyed.
 
 ---
@@ -30,12 +30,11 @@ Emits right before modal is destroyed.
 
 Opening and closing can be canceled by calling `event.cancel()` function in either `before-open` or `before-close` event handlers.
 
-
 ## Examples
 
 Static modal:
 
-```html{24}
+```vue{24}
 <template>
   <modal name="example"
          @before-open="beforeOpen"
@@ -69,35 +68,39 @@ export default {
 
 Dynamic modal:
 
-
-```html
+```vue
 <script>
 export default {
   name: 'Example',
-  data () {
+  data() {
     return {
       name: 'Tom'
     }
   },
   methods: {
-    openModal () {
-      this.$modal.show({
-        template: `<span>Hello, {{ name }}!</span>`,
-        props: ['name']
-      }, {
-        name: this.name
-      }, {
-        width: 300,
-        height: 300
-      }, {
-        'before-open': this.beforeOpen,
-        'before-close': this.beforeClose
-      })
+    openModal() {
+      this.$modal.show(
+        {
+          template: `<span>Hello, {{ name }}!</span>`,
+          props: ['name']
+        },
+        {
+          name: this.name
+        },
+        {
+          width: 300,
+          height: 300
+        },
+        {
+          'before-open': this.beforeOpen,
+          'before-close': this.beforeClose
+        }
+      )
     },
-    beforeOpen (event) {
+    beforeOpen(event) {
       console.log('Opening...')
     },
-    beforeClose (event) {
+    beforeClose(event) {
       console.log('Closing...')
       // What a gamble... 50% chance to cancel closing
       if (Math.random() < 0.5) {
@@ -107,5 +110,4 @@ export default {
   }
 }
 </script>
-
 ```

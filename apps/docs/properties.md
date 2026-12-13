@@ -21,16 +21,17 @@ Enables resizing of the modal.
 #### `resizeEdges: Array<String>` `default: ['r', 'br', 'b', 'bl', 'l', 'tl', 't', 'tr']`
 
 Can contain an array with the edges on which you want the modal to be able to resize on.
-| string | corner |
-| ------- | ------------- |
-| r | right |
-| br | bottom right |
-| b | bottom |
-| bl | bottom left |
-| l | left |
-| t | top left |
-| t | top |
-| tr | top right |
+
+| string | corner       |
+| ------ | ------------ |
+| r      | right        |
+| br     | bottom right |
+| b      | bottom       |
+| bl     | bottom left  |
+| l      | left         |
+| t      | top left     |
+| t      | top          |
+| tr     | top right    |
 
 ---
 
@@ -61,9 +62,7 @@ Draggable property can accept string parameter - a CSS selector to **an element 
 ```html
 <modal name="bar" draggable=".window-header">
   <div class="window-header">DRAG ME HERE</div>
-  <div>
-     Example
-  </div>
+  <div>Example</div>
 </modal>
 ```
 
@@ -206,12 +205,9 @@ Vertical position in `%`, default is `0.5` (meaning that modal box will be in th
 
 ## Example
 
-```html
+```vue
 <template>
-  <modal name="example"
-         :width="300"
-         :height="300"
-         :adaptive="true">
+  <modal name="example" :width="300" :height="300" :adaptive="true">
     Hello, Properties!
   </modal>
 </template>

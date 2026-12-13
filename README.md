@@ -80,6 +80,7 @@ pnpm + Turborepo workspace:
 | `packages/test-utils`    | Shared test helpers                            |
 | `packages/eslint-config` | Shared lint config                             |
 | `apps/playground`        | Examples site (`pnpm --filter playground dev`) |
+| `apps/docs`              | Documentation (`pnpm --filter docs dev`)       |
 
 ```bash
 pnpm install

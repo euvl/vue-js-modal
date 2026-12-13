@@ -9,7 +9,7 @@
     "test": "turbo run test",
     "test:types": "turbo run test:types",
     "test:coverage": "turbo run test:coverage",
-    "format": "prettier --write \"packages/*/src/**\" \"apps/*/src/**\"",
+    "format": "prettier --write \"packages/*/src/**\" \"apps/*/src/**\" \"apps/docs/*.md\"",
     "check": "turbo run lint test:types test:coverage build"
   },
   "devDependencies": {
