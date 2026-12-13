@@ -444,6 +444,24 @@ describe('draggable', () => {
     expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([50, 30])
   })
 
+  it('disables text selection only while dragging', async () => {
+    const wrapper = await open({ draggable: true })
+    $modal().show('test')
+    await settle()
+    const html = document.documentElement
+
+    mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
+    expect(html.classList.contains('vm--dragging')).toBe(true)
+
+    mouse(document, 'mouseup', 0, 0)
+    expect(html.classList.contains('vm--dragging')).toBe(false)
+
+    mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
+    wrapper.destroy()
+    wrappers.pop()
+    expect(html.classList.contains('vm--dragging')).toBe(false)
+  })
+
   it('clamps into the window on drop', async () => {
     const wrapper = await open({ draggable: true })
     $modal().show('test')

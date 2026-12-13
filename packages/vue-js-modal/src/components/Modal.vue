@@ -78,6 +78,7 @@ import {
 } from '@vue-js-modal/core'
 
 const defaultTransition = 'vm-transition--default'
+const DRAGGING_CLASS = 'vm--dragging'
 
 const TransitionState = {
   Enter: 'enter',
@@ -745,6 +746,9 @@ export default {
 
           removeDocumentListeners()
 
+          // No text selection while dragging (cleared again on release)
+          document.documentElement.classList.add(DRAGGING_CLASS)
+
           document.addEventListener('mousemove', handleDraggableMousemove)
           document.addEventListener('touchmove', handleDraggableMousemove)
 
@@ -775,6 +779,8 @@ export default {
         }
 
         const removeDocumentListeners = () => {
+          document.documentElement.classList.remove(DRAGGING_CLASS)
+
           document.removeEventListener('mousemove', handleDraggableMousemove)
           document.removeEventListener('touchmove', handleDraggableMousemove)
 
@@ -813,6 +819,11 @@ export default {
 </script>
 
 <style>
+.vm--dragging,
+.vm--dragging * {
+  user-select: none;
+}
+
 .vm--block-scroll {
   overflow: hidden;
   width: 100vw;
