@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue2'
+
+const { version } = JSON.parse(readFileSync('./package.json', 'utf8'))
 
 /**
  * Library build.
@@ -57,6 +60,9 @@ const legacyOutputs = () => ({
 
 export default defineConfig({
   plugins: [vue(), legacyOutputs()],
+  define: {
+    __VERSION__: JSON.stringify(version)
+  },
   build: {
     // Vue 2 apps are often still built with webpack 4, which cannot parse
     // optional chaining / nullish coalescing inside node_modules.

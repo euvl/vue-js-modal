@@ -52,18 +52,15 @@ const PluginCore = (Vue, options = {}) => {
   const show = (...args) => {
     const [modal] = args
 
-    switch (typeof modal) {
-      case 'string':
-        showStaticModal(...args)
-        break
-
-      case 'object':
-      case 'function':
-        showDynamicModal(...args)
-        break
-
-      default:
-        console.warn(UNSUPPORTED_ARGUMENT_ERROR, modal)
+    if (typeof modal === 'string') {
+      showStaticModal(...args)
+    } else if (
+      modal !== null &&
+      (typeof modal === 'object' || typeof modal === 'function')
+    ) {
+      showDynamicModal(...args)
+    } else {
+      console.warn(UNSUPPORTED_ARGUMENT_ERROR, modal)
     }
   }
 

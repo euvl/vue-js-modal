@@ -53,9 +53,17 @@ export const stringStylesToObject = styles => {
     .map(line => line.trim())
     .filter(Boolean)
 
-  const entries = lines.map(line => line.split(':'))
+  return lines.reduce((styles, line) => {
+    // Split on the first colon only: values may contain colons (URLs).
+    const index = line.indexOf(':')
 
-  return entries.reduce((styles, [key, value]) => {
+    if (index === -1) {
+      return styles
+    }
+
+    const key = line.slice(0, index).trim()
+    const value = line.slice(index + 1).trim()
+
     return {
       ...styles,
       [key]: value

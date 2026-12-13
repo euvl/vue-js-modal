@@ -1,4 +1,4 @@
-const floatRegexp = '[-+]?[0-9]*.?[0-9]+'
+const floatRegexp = '[-+]?[0-9]*\\.?[0-9]+'
 
 const types = [
   {
@@ -57,7 +57,7 @@ export const validateNumber = value => {
   if (typeof value === 'string') {
     let num = parseNumber(value)
 
-    return (num.type === '%' || num.type === 'px') && num.value > 0
+    return (num.type === '%' || num.type === 'px') && num.value >= 0
   }
 
   return value >= 0

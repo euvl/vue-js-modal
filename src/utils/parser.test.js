@@ -33,11 +33,12 @@ describe('parseNumber', () => {
     }
   )
 
-  // The float pattern uses an unescaped "." so any character is accepted
-  // as the decimal separator; parseFloat then silently truncates.
-  it.fails('BUG: rejects a non-dot separator like "1x5px"', () => {
-    expect(parseNumber('1x5px').type).toBe('')
-  })
+  it.each([['1x5px'], ['1,5px'], ['1 5%']])(
+    'rejects a non-dot decimal separator in %j',
+    input => {
+      expect(parseNumber(input).type).toBe('')
+    }
+  )
 })
 
 describe('validateNumber', () => {
@@ -55,8 +56,7 @@ describe('validateNumber', () => {
     expect(validateNumber(input)).toBe(expected)
   })
 
-  // Numbers accept 0 (value >= 0) but strings require value > 0.
-  it.fails('BUG: treats "0px" the same as 0', () => {
-    expect(validateNumber('0px')).toBe(validateNumber(0))
+  it.each([['0px'], ['0%'], ['0']])('accepts %j like the number 0', input => {
+    expect(validateNumber(input)).toBe(validateNumber(0))
   })
 })

@@ -97,17 +97,21 @@ describe('stringStylesToObject', () => {
     })
   })
 
+  it('skips declarations without a colon', () => {
+    expect(stringStylesToObject('color:red;bogus')).toEqual({ color: 'red' })
+  })
+
   it('ignores empty declarations and surrounding whitespace', () => {
     expect(stringStylesToObject(' color:red ; ; ')).toEqual({ color: 'red' })
   })
 
-  it.fails('BUG: keeps values that contain a colon (e.g. URLs)', () => {
+  it('keeps values that contain a colon (e.g. URLs)', () => {
     expect(
       stringStylesToObject('background:url(https://example.com/a.png)')
     ).toEqual({ background: 'url(https://example.com/a.png)' })
   })
 
-  it.fails('BUG: trims whitespace after the colon', () => {
+  it('trims whitespace around keys and values', () => {
     expect(stringStylesToObject('color: red')).toEqual({ color: 'red' })
   })
 })

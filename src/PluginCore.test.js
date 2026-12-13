@@ -101,16 +101,11 @@ describe('PluginCore', () => {
     }
   )
 
-  // typeof null === 'object', so null is routed to the dynamic-modal path
-  // instead of being reported as unsupported.
-  it.fails(
-    'BUG: show(null) warns instead of being treated as a component',
-    () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      PluginCore(Vue).show(null)
-      expect(warn).toHaveBeenCalled()
-    }
-  )
+  it('show(null) warns instead of being treated as a component', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    PluginCore(Vue).show(null)
+    expect(warn).toHaveBeenCalled()
+  })
 })
 
 describe('Plugin.install', () => {
@@ -178,9 +173,9 @@ describe('Plugin.install', () => {
     expect(lib.Dialog).toBe(Dialog)
   })
 
-  // The build never substitutes this placeholder; dist ships it verbatim.
-  it.fails('BUG: exports the real package version', async () => {
+  it('exports the real package version', async () => {
     const { version } = await import('./index')
-    expect(version).not.toBe('__VERSION__')
+    const pkg = await import('../package.json')
+    expect(version).toBe(pkg.version)
   })
 })
