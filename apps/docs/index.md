@@ -4,7 +4,7 @@ layout: home
 hero:
   name: vue-js-modal
   text: Modals and dialogs for Vue
-  tagline: Static or created at runtime. Draggable, resizable, adaptive and accessible.
+  tagline: In a template or opened from code. Draggable, resizable, adaptive and accessible.
   actions:
     - theme: brand
       text: Get started
@@ -14,12 +14,16 @@ hero:
       link: /examples
 
 features:
-  - title: Static and dynamic
-    details: Declare <code>&lt;modal&gt;</code> in a template, or open any component as a modal with <code>$modal.show()</code>.
+  - title: v-model, names or code
+    details: Bind <code>&lt;modal v-model&gt;</code>, open it by name from anywhere, or <code>await $modal.open(Component)</code> for an answer.
   - title: Drag and resize
     details: Draggable by the whole modal or a handle, resizable from any edge, and kept inside the window.
   - title: Adaptive sizing
     details: Pixel, percent and auto sizes with min and max limits that follow the window.
   - title: Accessible
-    details: Escape to close, focus trap, focus restore and body scroll lock.
+    details: Focus moves into the modal and back, Escape closes it, optional focus trap, and labels for screen readers.
+  - title: Nuxt and SSR
+    details: A Nuxt 3 / 4 module in one line, and safe server rendering anywhere.
+  - title: Typed
+    details: Props, events, the template ref and <code>open()</code> results are typed for TypeScript and vue-tsc.
 ---

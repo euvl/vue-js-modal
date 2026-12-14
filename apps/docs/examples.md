@@ -92,41 +92,37 @@ this.$modal.show('user', { user })
 
 ## Open a component and get a result
 
-Dynamic modals take props and listeners. The component closes itself with `$emit('close')`.
+`$modal.open()` resolves with the value the component closes with, or `undefined` when the user dismisses it.
 
 ```vue
 <!-- RenameFile.vue -->
+<script setup>
+import { ref } from 'vue'
+
+const props = defineProps({ name: String })
+const emit = defineEmits(['close'])
+const value = ref(props.name)
+</script>
+
 <template>
-  <form @submit.prevent="submit">
-    <input v-model="value" />
+  <form @submit.prevent="emit('close', value)">
+    <input v-model="value" autofocus />
     <button>Rename</button>
   </form>
 </template>
-
-<script>
-export default {
-  props: ['name', 'onRename'],
-  emits: ['close'],
-  data() {
-    return { value: this.name }
-  },
-  methods: {
-    submit() {
-      this.onRename(this.value)
-      this.$emit('close')
-    }
-  }
-}
-</script>
 ```
 
 ```js
-this.$modal.show(
+const newName = await modal.open(
   RenameFile,
-  { name: file.name, onRename: name => this.rename(file, name) },
+  { name: file.name },
   { height: 'auto', adaptive: true }
 )
+
+if (newName) await rename(file, newName)
 ```
+
+The input has `autofocus`, so it takes focus when the modal opens.
 
 ## Fill a dynamic modal's slots
 

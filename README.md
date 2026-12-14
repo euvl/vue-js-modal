@@ -1,6 +1,6 @@
 # vue-js-modal
 
-Modal and dialog components for Vue 3: static or created at runtime, draggable, resizable, adaptive and accessible.
+Modal and dialog components for Vue 3: declared in a template or opened from code, draggable, resizable, adaptive and accessible.
 
 [![npm](https://img.shields.io/npm/v/vue-js-modal.svg)](https://www.npmjs.com/package/vue-js-modal)
 [![downloads](https://img.shields.io/npm/dm/vue-js-modal.svg)](https://www.npmjs.com/package/vue-js-modal)

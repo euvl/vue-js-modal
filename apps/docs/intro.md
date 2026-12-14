@@ -1,120 +1,93 @@
 # Introduction
 
-The library supports 2 types of modals - static and dynamic.
+There are three ways to open a modal:
 
-- **Static** are defined explicitly though the template.
-- **Dynamic** are generated based on the configuration passed into the "show modal" function.
+- **`v-model`**: bind `<modal>` to a boolean
+- **By name**: give `<modal>` a `name` and open it from anywhere with `$modal.show(name)`
+- **From code**: open any component in a modal with `$modal.open()`, and `await` its answer
 
-## Static modals
+`this.$modal` in the Options API and `useModal()` in `setup()` are the same API.
 
-Modals are defined by simply using the `<modal />` component. To control it's visibility - use `$modal.show` / `$modal.hide` functions, for example:
+## v-model
 
-```vue{2,4,12,15}
-<template>
-    <modal name="my-first-modal">
-        This is my first modal
-    </modal>
-</template>
+```vue
+<script setup>
+import { ref } from 'vue'
 
-<script>
-export default {
-    name: 'MyComponent',
-    methods: {
-        show () {
-            this.$modal.show('my-first-modal');
-        },
-        hide () {
-            this.$modal.hide('my-first-modal');
-        }
-    },
-    mounted () {
-        this.show()
-    }
-}
+const open = ref(false)
 </script>
-```
 
-## Dynamic modals
-
-In order to instantiate modals at runtime (for lazy-loading or de-cluttering templates), it is possible to create modals dynamically.
-
-To show dynamic modal you can use the same `$modal.show` function with extended API:
-
-```js
-this.$modal.show(
-  component,
-  component_properties,
-  modal_properties,
-  modal_events,
-  component_slots
-)
-```
-
-- `component` - inline or imported Vue component definition
-- `component_properties` - any properties that are used within the `component_definition`
-- `modal_properties` -modal component properties (see Properties section)
-- `modal_events` - modal event handlers (see Events section)
-- `component_slots` - slots for the component: VNodes, or functions of the slot scope
-
-Using **imported** component definition:
-
-```js
-import MyComponent from './MyComponent.vue'
-
-...
-
-this.$modal.show(
-  MyComponent,
-  { text: 'This text is passed as a property' },
-  { draggable: true }
-)
-```
-
----
-
-Using an **inline** component with a render function:
-
-```js
-import { h } from 'vue'
-
-this.$modal.show(
-  {
-    props: ['text'],
-    render() {
-      return h('div', [h('h1', 'This is created inline'), h('p', this.text)])
-    }
-  },
-  { text: 'This text is passed as a property' },
-  { height: 'auto' },
-  { 'before-close': event => {} }
-)
-```
-
-Inline `template:` strings work only with Vue's full build (`vue/dist/vue.esm-bundler.js`), which includes the template compiler.
-
-Other than defining the `name` modal parameter, it's also possible to close dynamic modals by emitting `'close'` event:
-
-```vue{4}
-<!-- Confirm.vue -->
 <template>
-  <p>Close using this button:</p>
-  <button @click="$emit('close')">Close</button>
+  <button @click="open = true">Settings</button>
+
+  <modal v-model="open" height="auto">
+    <h2>Settings</h2>
+    <button @click="open = false">Done</button>
+  </modal>
+</template>
+```
+
+Escape, an overlay click and `$modal.hide()` set `open` back to `false`.
+
+## By name
+
+A named modal can be opened and closed from any component, not only the one that renders it:
+
+```vue
+<template>
+  <modal name="welcome">Welcome back!</modal>
 </template>
 ```
 
 ```js
-this.$modal.show(Confirm)
+this.$modal.show('welcome')
+this.$modal.hide('welcome')
+
+// in setup()
+const modal = useModal()
+modal.show('welcome')
 ```
 
-It is possible to set default property values for dynamic modals:
+Params passed to `show(name, params)` reach the [`before-open`](./events) event.
 
-```js{4-8}
-import VModal from 'vue-js-modal'
+## From code
 
+`$modal.open()` renders a component in a modal at runtime, so it needs no `<modal>` in a template. It returns a promise of the value the component closes with:
+
+```vue
+<!-- ConfirmDelete.vue -->
+<script setup>
+defineProps({ file: String })
+const emit = defineEmits(['close'])
+</script>
+
+<template>
+  <p>Delete {{ file }}?</p>
+  <button @click="emit('close', false)">Cancel</button>
+  <button @click="emit('close', true)">Delete</button>
+</template>
+```
+
+```js
+import { useModal } from 'vue-js-modal'
+import ConfirmDelete from './ConfirmDelete.vue'
+
+const modal = useModal()
+
+const confirmed = await modal.open(ConfirmDelete, { file: 'notes.txt' }, { width: 400, height: 'auto' })
+// true or false, or undefined when dismissed with Escape or a click outside
+```
+
+The arguments are the component, its props, and [modal properties](./properties) (with [events](./events) as `onClosed`, `onBeforeClose`, ...). See [`$modal.open`](./usage#modal-open-component-componentprops-modalprops) for the details.
+
+`$modal.show(component, props, modalProps, events, slots)` also opens a component, without returning a promise, and can fill the component's slots.
+
+Default properties for every modal opened from code:
+
+```js
 app.use(VModal, {
   dynamicDefaults: {
     draggable: true,
-    resizable: true,
     height: 'auto'
   }
 })
@@ -122,52 +95,32 @@ app.use(VModal, {
 
 ## Dialogs
 
-Dialog is a simplified version of the modal which has most parameters set by default and is useful for quick prototyping, alerts, etc. Dialog is merely an example of how easy it is to create modals that fit your project needs. Nevertheless, you can use it if you set `dialog: true` in plugin configuration:
+`<v-dialog>` is a ready-made dialog with a title, text and buttons, for alerts and quick confirmations. Enable it in the plugin options and add it once:
 
 ```js
 app.use(VModal, { dialog: true })
 ```
 
-And include this component in your project:
-
 ```html
 <v-dialog />
 ```
 
-Each `<v-dialog>` answers to its `name` (default `"dialog"`), so you can have several: `<v-dialog name="confirm" />` opens with `this.$modal.show('confirm', params)`.
-
-To show modal follow this example (all params except of “text” are optional):
-
 ```js
 this.$modal.show('dialog', {
-  title: 'The standard Lorem Ipsum passage',
-  text: 'Lorem ipsum dolor sit amet, ...',
+  title: 'Delete file?',
+  text: 'This cannot be undone.',
   buttons: [
-    {
-      title: 'Cancel',
-      handler: () => {
-        this.$modal.hide('dialog')
-      }
-    },
-    {
-      title: 'Like',
-      handler: () => {
-        alert('Like action')
-      }
-    },
-    {
-      title: 'Repost',
-      handler: () => {
-        alert('Repost action')
-      }
-    }
+    { title: 'Cancel', handler: () => this.$modal.hide('dialog') },
+    { title: 'Delete', handler: () => remove() }
   ]
 })
 ```
 
-Note that the name should be `'dialog'`!
+All params are optional. A button handler is called with `(index, event, { source })`.
 
-`title`, `text` and button titles are rendered as HTML. If they can contain user input, render them as plain text instead:
+Each `<v-dialog>` answers to its `name` (default `"dialog"`), so you can have several: `<v-dialog name="confirm" />` opens with `this.$modal.show('confirm', params)`.
+
+`title`, `text` and button titles are rendered as HTML. If they can contain user input, render them as plain text:
 
 ```html
 <v-dialog :html="false" />

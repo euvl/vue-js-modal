@@ -4,142 +4,33 @@ sidebarDepth: 2
 
 # Properties
 
-## Properties
-
-#### `name: String`
-
-Name to open and close the modal by, with `$modal.show(name)` and `$modal.hide(name)`. Optional when you use `v-model`.
-
----
+## Opening
 
 #### `v-model` (`modelValue: Boolean`)
 
-Whether the modal is open. Closing it by Escape, an overlay click or `$modal.hide()` sets it back to `false`, and a cancelled `before-open` / `before-close` puts it back.
+Whether the modal is open. Closing it with Escape, an overlay click or `$modal.hide()` sets it back to `false`. If `before-open` or `before-close` cancels, the value is set back to the modal's actual state.
 
 ```html
-<modal v-model="open">Hello!</modal>
+<modal v-model="open">…</modal>
 ```
 
 ---
 
-#### `teleport: String | Boolean` `default: "body"`
+#### `name: String`
 
-Where the modal is rendered, as a CSS selector. By default it goes to the end of `<body>`, so a parent with `transform`, `filter` or `overflow: hidden` can't clip or misplace it. `false` renders it where it is declared.
-
-Attributes such as `class` on `<modal>` go to its container (`.vm--container`).
-
----
-
-#### `resizable: Boolean`
-
-Enables resizing of the modal.
-
----
-
-#### `resizeEdges: Array<String>` `default: ['r', 'br', 'b', 'bl', 'l', 'tl', 't', 'tr']`
-
-Can contain an array with the edges on which you want the modal to be able to resize on.
-
-| string | corner       |
-| ------ | ------------ |
-| r      | right        |
-| br     | bottom right |
-| b      | bottom       |
-| bl     | bottom left  |
-| l      | left         |
-| tl     | top left     |
-| t      | top          |
-| tr     | top right    |
-
----
-
-#### `resizeIndicator: Boolean` `default: true`
-
-Enables the resize triangle at the bottom right of a modal when Resizable is enabled.
-
----
-
-#### `centerResize: Boolean` `default: true`
-
-Enables automatic centering of the modal when resizing, if disabled modals will resize and remain in a fixed position similar to how Windows applications are resized.
-
----
-
-#### `adaptive: Boolean`
-
-Enable responsive behavior, modal will try to adapt to the screen size when possible. Properties `maxHeight`, `maxWidth`, `minHeight`, `minWidth` can set the boundaries for the automatic resizing.
-
----
-
-#### `draggable: Boolean | String`
-
-Allows dragging the modal within the boundaries of the screen.
-
-Draggable property can accept string parameter - a CSS selector to **an element which will be used as a "handler" for dragging**.
-
-```html
-<modal name="bar" draggable=".window-header">
-  <div class="window-header">DRAG ME HERE</div>
-  <div>Example</div>
-</modal>
-```
-
----
-
-#### `scrollable: Boolean`
-
-Enables scroll within the modal when the height of the modal is greater than the screen.
-
-::: warning Note
-This feature only works when `height` is set to `"auto"`
-:::
-
-::: details Show me some gifs
-Auto height
-
-<p align="center">
-  <img src="https://media.giphy.com/media/xUPGGpEV00RDDDeiuk/giphy.gif">
-</p>
-
-Scrollable content & auto height
-
-<p align="center">
-  <img src="https://media.giphy.com/media/xUn3CfwfH3ISuf4mxq/giphy.gif">
-</p>
-
-:::
-
----
-
-#### `focusTrap: Boolean`
-
-Keeps Tab and Shift+Tab inside the modal: from the last focusable element Tab goes back to the first, and the other way round.
-
-Focus moves into every modal when it opens, with or without `focusTrap`: to an element with `autofocus` inside it, otherwise to the modal box. When the modal closes, focus goes back to what had it before (the button that opened it), unless focus has since moved somewhere outside the modal.
-
-```html
-<modal name="rename">
-  <input v-model="title" autofocus />
-</modal>
-```
-
----
-
-#### `reset: Boolean`
-
-Resets position and size before showing
+The name to open and close the modal by, with `$modal.show(name)` and `$modal.hide(name)`. Optional with `v-model`.
 
 ---
 
 #### `clickToClose: Boolean` `default: true`
 
-If set to `false`, it will not be possible to close modal by clicking on the background or by pressing Esc key.
+Close the modal when the overlay is clicked. Also sets the default of `escape`.
 
 ---
 
 #### `escape: String` `default: "close" if clickToClose, else "none"`
 
-What Escape does while this modal is the top-most one:
+What the Escape key does while this modal is the top-most one:
 
 - `close`: closes it (`before-close` can still cancel)
 - `none`: nothing; modals underneath stay open too
@@ -149,9 +40,157 @@ The values are also exported as `EscapeStrategy` (`EscapeStrategy.Pass`, ...).
 
 ---
 
+#### `reset: Boolean`
+
+Restore the initial size and position each time the modal opens.
+
+## Size and position
+
+Sizes are pixels (`400`, `"400px"`), a percentage of the window (`"50%"`) or `"auto"`. Other CSS units such as `em` are not supported: the modal needs pixels to position, drag and resize itself.
+
+#### `width: Number | String` `default: 600`
+
+The width. `"auto"` sizes the modal to its content, and turns off resizing.
+
+---
+
+#### `height: Number | String` `default: 300`
+
+The height. `"auto"` follows the content as it changes; combine it with `scrollable` for content that can be taller than the window.
+
+---
+
+#### `minWidth: Number` `default: 0`
+
+The smallest width, in pixels, for resizing and `adaptive`.
+
+---
+
+#### `minHeight: Number` `default: 0`
+
+The smallest height, in pixels, for resizing and `adaptive`.
+
+---
+
+#### `maxWidth: Number` `default: Infinity`
+
+The largest width, in pixels. The window width applies when it is smaller.
+
+---
+
+#### `maxHeight: Number` `default: Infinity`
+
+The largest height, in pixels. The window height applies when it is smaller.
+
+---
+
+#### `adaptive: Boolean`
+
+Shrink the modal to fit the window when the window is smaller than the modal, within `minWidth` / `minHeight` and `maxWidth` / `maxHeight`.
+
+---
+
+#### `scrollable: Boolean`
+
+With `height: "auto"`, let the user scroll through a modal that is taller than the window, instead of cutting it off. The page behind the modal does not scroll while it is open.
+
+---
+
+#### `shiftX: Number` `default: 0.5`
+
+The horizontal position, from `0` (left edge) to `1` (right edge). `0.5` centers the modal.
+
+---
+
+#### `shiftY: Number` `default: 0.5`
+
+The vertical position, from `0` (top edge) to `1` (bottom edge). `0.5` centers the modal.
+
+## Dragging and resizing
+
+#### `draggable: Boolean | String`
+
+Let the user drag the modal within the window. A CSS selector limits dragging to a handle inside the modal; form fields stay usable either way.
+
+```html
+<modal name="editor" draggable=".editor-header">
+  <div class="editor-header">Untitled document</div>
+  <div class="editor-body">…</div>
+</modal>
+```
+
+---
+
+#### `resizable: Boolean`
+
+Let the user resize the modal by its edges and corners. Not available with `width` or `height` set to `"auto"`.
+
+---
+
+#### `resizeEdges: Array<String>` `default: ['r', 'br', 'b', 'bl', 'l', 'tl', 't', 'tr']`
+
+The edges and corners that have resize handles.
+
+| Value | Handle       |
+| ----- | ------------ |
+| `r`   | right        |
+| `br`  | bottom right |
+| `b`   | bottom       |
+| `bl`  | bottom left  |
+| `l`   | left         |
+| `tl`  | top left     |
+| `t`   | top          |
+| `tr`  | top right    |
+
+---
+
+#### `resizeIndicator: Boolean` `default: true`
+
+Show the resize indicator in the bottom right corner of a resizable modal.
+
+---
+
+#### `centerResize: Boolean` `default: true`
+
+Keep the modal centered while it is resized. With `false`, the opposite edge stays in place, as with a desktop window.
+
+## Focus
+
+#### `focusTrap: Boolean`
+
+Keep Tab and Shift+Tab inside the modal: from the last focusable element, Tab moves to the first, and the other way round.
+
+Focus moves into every modal when it opens, with or without `focusTrap`: to an element with `autofocus` inside it, otherwise to the modal box. When the modal closes, focus returns to the element that had it before, usually the button that opened the modal, unless focus has since moved outside the modal.
+
+```html
+<modal name="rename">
+  <input v-model="title" autofocus />
+</modal>
+```
+
+## Rendering
+
+#### `teleport: String | Boolean` `default: "body"`
+
+Where the modal is rendered, as a CSS selector. By default it is rendered at the end of `<body>`, so a parent with `transform`, `filter` or `overflow: hidden` cannot clip or misplace it. `false` renders it where it is declared.
+
+---
+
+#### `classes: String | Array`
+
+Classes for the modal box (not the overlay).
+
+---
+
+#### `styles: String | Array | Object`
+
+Inline styles for the modal box. Prefer `classes` where possible: string styles are converted to an object, which handles common declarations but not every CSS syntax.
+
+---
+
 #### `transition: String`
 
-CSS transition applied to the modal window. It is a Vue `<Transition>` name, so define `NAME-enter-from`, `NAME-enter-active`, `NAME-leave-active` and `NAME-leave-to`:
+The name of the Vue `<Transition>` for the modal box. Define `NAME-enter-from`, `NAME-enter-active`, `NAME-leave-active` and `NAME-leave-to`:
 
 ```css
 .pop-enter-active,
@@ -168,93 +207,11 @@ CSS transition applied to the modal window. It is a Vue `<Transition>` name, so 
 
 #### `overlayTransition: String`
 
-CSS transition applied to the overlay (background).
+The name of the Vue `<Transition>` for the overlay.
 
----
+## Attributes
 
-#### `classes: String | Array`
-
-List of class that will be applied to the modal window (not overlay, just the box).
-
----
-
-#### `styles: String | Array | Object`
-
-Style that will be applied to the modal window.
-
-::: warning Note
-To be able to support string definition of styles there are some hacks in place.
-
-Vue.js does not allow merging string css definition with an object/array style definition. There are very few cases where you might need to use this property, but if you do - write tests :)
-:::
-
----
-
-#### `width: String | Number` `default: 600`
-
-Width in pixels or percents (50, "50px", "50%").
-
-Supported string values are `<number>%`, `<number>px` and `auto` (sized to the content; not resizable)
-
-::: warning Note
-This is not CSS size value, it does not support `em`, `pem`, etc. Plugin requires pixels to recalculate position and size for draggable, resaziable modal.
-If you need to use more value types, please consider contributing to the parser [here](https://github.com/euvl/vue-js-modal/blob/master/src/utils/parser.js).
-:::
-
----
-
-#### `height: String | Number` `default: 300`
-
-Height in pixels or percents (50, "50px", "50%") or `"auto"`.
-
-Supported string values are `<number>%`, `<number>px` and `auto`. Setting height to `"auto"` makes it automatically change the height when the content size changes (this works well with `scrollable` feature).
-
-::: warning Note
-This is not CSS size value, it does not support `em`, `pem`, etc. Plugin requires pixels to recalculate position and size for draggable, resaziable modal.
-If you need to use more value types, please consider contributing to the parser [here](https://github.com/euvl/vue-js-modal/blob/master/src/utils/parser.js).
-:::
-
----
-
-#### `minWidth: Number (pixels)` `default: 0`
-
-The minimum width to which modal can be resized.
-
----
-
-#### `minHeight: Number (pixels)` `default: 0`
-
-The minimum height to which modal can be resized.
-
----
-
-#### `maxWidth: Number (pixels)` `default: Infinity`
-
-The maximum width of the modal (if the value is greater than window width, window width will be used instead.
-
----
-
-#### `maxHeight: Number (pixels)` `default: Infinity`
-
-The maximum height of the modal (if the value is greater than window height, window height will be used instead.
-
----
-
-#### `shiftX: Number (between 0 and 1.0)` `default: 0.5`
-
-Horizontal position in `%`, default is `0.5` (meaning that modal box will be in the middle (50% from left) of the window
-
----
-
-#### `shiftY: Number (between 0 and 1.0)` `default: 0.5`
-
-Vertical position in `%`, default is `0.5` (meaning that modal box will be in the middle (50% from top) of the window.
-
----
-
-## Accessibility
-
-The modal box has `role="dialog"` and `aria-modal="true"`. Give it a name that screen readers announce with `aria-label` or `aria-labelledby`; `aria-describedby` adds a description. These go on the dialog element, other attributes on the container:
+Attributes such as `class`, `id` or `data-*` on `<modal>` go on its container (`.vm--container`). `aria-label`, `aria-labelledby` and `aria-describedby` go on the modal box, which has `role="dialog"` and `aria-modal="true"`, so screen readers announce them:
 
 ```html
 <modal name="settings" aria-labelledby="settings-title">
@@ -262,19 +219,4 @@ The modal box has `role="dialog"` and `aria-modal="true"`. Give it a name that s
 </modal>
 ```
 
-`<v-dialog>` is named by its title (or its text when there is none) on its own.
-
-## Example
-
-```vue
-<template>
-  <modal name="example" :width="300" :height="300" :adaptive="true">
-    Hello, Properties!
-  </modal>
-</template>
-<script>
-export default {
-  name: 'ExampleModal'
-}
-</script>
-```
+`<v-dialog>` is labelled by its title, or by its text when it has no title.

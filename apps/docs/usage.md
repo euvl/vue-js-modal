@@ -2,94 +2,112 @@
 
 ## Configuration
 
-Configuration options can be passed as a second argument to `app.use`.
+Options are the second argument of `app.use`:
 
 ```js
 import VModal from 'vue-js-modal'
 
-app.use(VModal, { ... })
+app.use(VModal, { dialog: true })
 ```
 
 #### `dialog: Boolean`
 
-Enables [dialogs](./intro#dialogs).
+Register [`<v-dialog>`](./intro#dialogs).
 
 ---
 
-#### `componentName: String`
+#### `componentName: String` `default: "Modal"`
 
-Changes component name from "Modal" to any other string value. It is useful when there is already a global "modal" component.
+The global name of the modal component, for apps that already have a component called `Modal`:
 
 ```js
-app.use(VModal, { componentName: 'Foo' })
+app.use(VModal, { componentName: 'AppModal' })
 ```
 
 ```html
-<foo name="example">This is a modal</foo>
+<app-modal name="example">…</app-modal>
 ```
 
 ---
 
-#### `dialogComponentName: String`
+#### `dialogComponentName: String` `default: "VDialog"`
 
-Changes the dialog component name from "VDialog" (`<v-dialog />`).
+The global name of the dialog component.
 
 ---
 
-#### `dynamicDefaults: object`
+#### `dynamicDefaults: Object`
 
-Default properties that are injected into dynamic modals.
+Modal properties applied to every modal opened with `$modal.open()` or `$modal.show(component)`:
 
 ```js
-app.use(VModal, { dynamicDefaults: { draggable: true, resizable: true } })
+app.use(VModal, { dynamicDefaults: { draggable: true, height: 'auto' } })
+```
+
+### TypeScript
+
+`$modal`, `useModal()`, and the global `<Modal>` and `<VDialog>` components are typed when the package is installed. If you change `componentName` or `dialogComponentName`, declare the new names:
+
+```ts
+// env.d.ts
+import type { Modal, Dialog } from 'vue-js-modal'
+
+declare module 'vue' {
+  interface GlobalComponents {
+    AppModal: typeof Modal
+    AppDialog: typeof Dialog
+  }
+}
 ```
 
 ## API
 
-Plugin API can be called within any component through `this.$modal`, or in `setup()` through `useModal()`:
+The API is available as `this.$modal` in any component, and as `useModal()` in `setup()`:
+
+```js
+import { useModal } from 'vue-js-modal'
+
+const modal = useModal()
+```
 
 ---
 
 #### `$modal.show(name, params)`
 
-**Arguments:**
+Opens the modal with this `name`. The modal can be rendered anywhere in the app.
 
-`name: string` - Name of the modal
-
-`params?: object` - Any data that you would want to pass into the modal (`@before-open` event handler will contain `params` in the event)
-
-**Description:**
-
-Shows a static modal. Modal component can be defined anywhere within the same or any ancestor component.
+- `name: string`: the modal's name
+- `params?: any`: passed to the `before-open` event as `event.params`
 
 ```vue
 <template>
-  <modal name="example">This is an example</modal>
+  <modal name="example">…</modal>
 </template>
 
 <script>
 export default {
-  name: 'MyComponent',
   mounted() {
-    this.$modal.show('example')
+    this.$modal.show('example', { source: 'page load' })
   }
 }
 </script>
 ```
 
+---
+
 #### `$modal.open(component, componentProps, modalProps)`
 
-Shows a component in a modal and returns a promise of the value it is closed with.
+Opens a component in a modal and returns a promise of the value it is closed with.
 
-- `component`: a component definition (imported or inline)
+- `component`: a component definition, imported or inline
 - `componentProps?: object`: props for the component
-- `modalProps?: object`: [modal properties](./properties), merged over `dynamicDefaults`; [modal events](./events) as `onClosed`, `onBeforeClose`, ...
+- `modalProps?: object`: [modal properties](./properties), merged over `dynamicDefaults`, and [modal events](./events) as `onClosed`, `onBeforeClose`, ...
 
 The promise resolves when the modal has closed:
 
 - with `value`, when the component emits `close` with it: `emit('close', value)`
 - with `value`, on `handle.close(value)` or `$modal.hide(handle.name, value)`
-- with `undefined`, when it is dismissed: Escape, an overlay click or `hideAll()`
+- with `undefined`, when the modal is dismissed: Escape, an overlay click or `hideAll()`
 
 If a `before-close` listener cancels the close, the promise keeps waiting.
 
@@ -108,40 +126,31 @@ const emit = defineEmits<{ close: [confirmed: boolean] }>()
 ```
 
 ```js
-import { useModal } from 'vue-js-modal'
+const confirmed = await modal.open(ConfirmDelete, { file }, { width: 400, height: 'auto' })
 
-const modal = useModal()
-
-async function remove(file) {
-  // boolean | undefined; undefined when dismissed
-  const confirmed = await modal.open(ConfirmDelete, { file }, { width: 400, height: 'auto' })
-
-  if (confirmed) {
-    await api.delete(file)
-  }
+if (confirmed) {
+  await api.delete(file)
 }
 ```
 
 The returned handle also has:
 
-- `handle.close(value?)`: close the modal from outside
-- `handle.name`: its name, for `$modal.isOpen(name)` and the like
+- `handle.close(value?)`: closes this modal, even before it has finished opening
+- `handle.name`: the modal's name, for `$modal.isOpen(name)`
 
-With TypeScript, `open()` checks the component's props (required ones included) and types the result from the component's `close` event.
+With TypeScript, `open()` checks the component's props, including required ones, and types the result from the component's `close` event: `boolean | undefined` above.
 
 ---
 
 #### `$modal.show(component, componentProps, modalProps, modalEvents, componentSlots)`
 
-Creates a modal at runtime from a component. The container for dynamic modals is mounted on first use.
+Opens a component in a modal without returning a promise. Use it when you need to fill the component's slots.
 
-- `component`: a component definition (imported or inline)
-- `componentProps?: object`: props for the component
-- `modalProps?: object`: [modal properties](./properties), merged over `dynamicDefaults`
-- `modalEvents?: object`: [modal event](./events) listeners
+- `component`, `componentProps`, `modalProps`: as for `open()`
+- `modalEvents?: object`: [modal event](./events) listeners, by event name
 - `componentSlots?: object`: slots for the component, as functions of the slot scope (or VNodes)
 
-The component can close its modal with `this.$emit('close')`.
+The component closes its modal by emitting `close`.
 
 ```js
 this.$modal.show(
@@ -156,28 +165,28 @@ this.$modal.show(
 
 #### `$modal.hide(name, params)`
 
-Hides the modal with the given `name`. `params` are passed to `before-close`.
+Closes every modal with this `name`. `params` are passed to `before-close` and `closed` as `event.params`.
 
 ---
 
 #### `$modal.toggle(name, params)`
 
-Shows the modal if it is hidden, hides it otherwise.
+Opens the modal if it is closed, and closes it otherwise.
 
 ---
 
 #### `$modal.hideAll()`
 
-Hides every open modal, static and dynamic.
+Closes every open modal.
 
 ---
 
 #### `$modal.isOpen(name)`
 
-Whether a modal with this name is open. A dynamic modal counts from the moment `show()` is called, so a double click opens it once:
+Whether a modal with this name is open. A modal opened from code counts as open from the moment `open()` or `show()` is called, so a guard like this opens it only once, even on a double click:
 
 ```js
-if (!this.$modal.isOpen('profile')) {
-  this.$modal.show(Profile, {}, { name: 'profile' })
+if (!modal.isOpen('profile')) {
+  modal.open(Profile, {}, { name: 'profile' })
 }
 ```
