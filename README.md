@@ -45,15 +45,17 @@ const modal = useModal()
 modal.show('hello')
 ```
 
-Create a modal at runtime from any component:
+Open any component in a modal and wait for its answer:
 
 ```js
-this.$modal.show(
-  MyComponent,
-  { userId: 1 },
-  { draggable: true, height: 'auto' }
-)
+const modal = useModal()
+const confirmed = await modal.open(ConfirmDelete, { file: 'notes.txt' }, { width: 400 })
+
+// in ConfirmDelete.vue
+emit('close', true)
 ```
+
+The promise resolves with the value the component closes with, or `undefined` when the user dismisses it (Escape, a click outside). With TypeScript, the component's props and close value are checked.
 
 Dialog for quick confirmations, enabled with `app.use(VModal, { dialog: true })` and `<v-dialog />`:
 

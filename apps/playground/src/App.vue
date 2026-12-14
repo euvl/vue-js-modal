@@ -88,6 +88,7 @@ import DemoDogProfileModal from './components/Modal_Dogge.vue'
 import DemoSizeModal from './components/Modal_Autosize.vue'
 import DemoCustomComponent from './components/Modal_CustomComponent.vue'
 import DemoDynamicInline from './components/Dynamic_Inline.vue'
+import DemoDynamicConfirm from './components/Dynamic_Confirm.vue'
 import DemoDynamicNamed from './components/Dynamic_Named.vue'
 
 /* global __VERSION__ */
@@ -109,6 +110,7 @@ export default {
   data() {
     return {
       modelOpen: false,
+      confirmAnswer: 'Click to answer',
       canBeShown: false,
       version: __VERSION__
     }
@@ -182,6 +184,9 @@ export default {
         {
           label: 'Dynamic',
           examples: [
+            example('Await a result', this.confirmAnswer, () =>
+              this.confirmDelete()
+            ),
             example('Runtime modal', 'Props and auto height', () =>
               this.showDynamicRuntimeModal()
             ),
@@ -252,6 +257,16 @@ export default {
           }
         ]
       })
+    },
+
+    async confirmDelete() {
+      const confirmed = await this.$modal.open(
+        DemoDynamicConfirm,
+        { file: 'notes.txt' },
+        { width: 360, height: 'auto' }
+      )
+
+      this.confirmAnswer = `Answered: ${confirmed}`
     },
 
     showDynamicRuntimeModal() {

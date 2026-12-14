@@ -98,3 +98,30 @@ api.show(Comp, {}, { width: "50%", class: "extra" });
 // @ts-expect-error: not a size
 api.show(Comp, {}, { width: "wide" });
 const all: ModalProps = {};
+
+
+// open(): typed props and result
+const Confirm = defineComponent({
+  props: { title: { type: String, required: true } },
+  emits: { close: (ok: boolean) => true },
+  setup: () => () => h("div"),
+});
+const Plain = defineComponent({ setup: () => () => h("div") });
+
+async function opens() {
+  const handle = api.open(Confirm, { title: "Delete?" }, { width: 400 });
+  const ok: boolean | undefined = await handle;
+  handle.close(true);
+  const handleName: string = handle.name;
+  // @ts-expect-error: wrong close value
+  handle.close("yes");
+  // @ts-expect-error: title is required
+  api.open(Confirm);
+  // @ts-expect-error: title is a string
+  api.open(Confirm, { title: 1 });
+  // @ts-expect-error: not a size
+  api.open(Confirm, { title: "x" }, { width: "wide" });
+
+  const plain = await api.open(Plain);
+  const anything: unknown = plain;
+}

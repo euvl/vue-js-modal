@@ -383,13 +383,16 @@ const open = params => {
   })
 }
 
+/* What the modal was closed with; the "closed" event carries it */
+let closeParams
+
 const finishClose = () => {
   if (!visible.value) {
     return
   }
 
   visible.value = false
-  emit('closed', createModalEvent({ state: 'closed' }))
+  emit('closed', createModalEvent({ state: 'closed', params: closeParams }))
 }
 
 const close = params => {
@@ -397,6 +400,7 @@ const close = params => {
     return
   }
 
+  closeParams = params
   isOpen.value = false
   ScrollLock.unlock(stackEntry)
   ModalStack.remove(stackEntry)

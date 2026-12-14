@@ -77,6 +77,60 @@ export default {
 </script>
 ```
 
+#### `$modal.open(component, componentProps, modalProps)`
+
+Shows a component in a modal and returns a promise of the value it is closed with.
+
+- `component`: a component definition (imported or inline)
+- `componentProps?: object`: props for the component
+- `modalProps?: object`: [modal properties](./properties), merged over `dynamicDefaults`; [modal events](./events) as `onClosed`, `onBeforeClose`, ...
+
+The promise resolves when the modal has closed:
+
+- with `value`, when the component emits `close` with it: `emit('close', value)`
+- with `value`, on `handle.close(value)` or `$modal.hide(handle.name, value)`
+- with `undefined`, when it is dismissed: Escape, an overlay click or `hideAll()`
+
+If a `before-close` listener cancels the close, the promise keeps waiting.
+
+```vue
+<!-- ConfirmDelete.vue -->
+<script setup lang="ts">
+defineProps<{ file: string }>()
+const emit = defineEmits<{ close: [confirmed: boolean] }>()
+</script>
+
+<template>
+  <p>Delete {{ file }}?</p>
+  <button @click="emit('close', false)">Cancel</button>
+  <button @click="emit('close', true)">Delete</button>
+</template>
+```
+
+```js
+import { useModal } from 'vue-js-modal'
+
+const modal = useModal()
+
+async function remove(file) {
+  // boolean | undefined; undefined when dismissed
+  const confirmed = await modal.open(ConfirmDelete, { file }, { width: 400, height: 'auto' })
+
+  if (confirmed) {
+    await api.delete(file)
+  }
+}
+```
+
+The returned handle also has:
+
+- `handle.close(value?)`: close the modal from outside
+- `handle.name`: its name, for `$modal.isOpen(name)` and the like
+
+With TypeScript, `open()` checks the component's props (required ones included) and types the result from the component's `close` event.
+
+---
+
 #### `$modal.show(component, componentProps, modalProps, modalEvents, componentSlots)`
 
 Creates a modal at runtime from a component. The container for dynamic modals is mounted on first use.

@@ -24,6 +24,8 @@ Emits before modal is going to be closed. Further closing of the modal can be bl
 
 Emits once the modal and overlay have finished their leave transitions and are removed.
 
+`event.params` holds what the modal was closed with: `$modal.hide(name, params)`, or the value a dynamic modal's component emitted with `close`. It is `undefined` for Escape and overlay clicks.
+
 ---
 
 #### `@resize`

@@ -15,6 +15,8 @@ Migrating from 2.x:
 
 Added:
 
+* `$modal.open(Component, props, modalProps)`: returns a promise of the value the modal is closed with (`emit('close', value)`), `undefined` when dismissed; the handle has `close(value)` and `name`. Props and result are typed
+* The `closed` event carries the params the modal was closed with
 * `useModal()` for the Composition API
 * `vue-js-modal/nocss` and `vue-js-modal/styles.css` entry points; `exports` map; ESM no-CSS build (dist/index.nocss.mjs)
 * `$modal` is typed on every component (`ComponentCustomProperties`)

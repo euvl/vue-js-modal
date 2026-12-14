@@ -10,6 +10,7 @@ import {
   markRaw,
   mergeProps,
   nextTick,
+  onBeforeUnmount,
   reactive,
   toHandlers
 } from 'vue'
@@ -37,31 +38,37 @@ export default defineComponent({
     // Modal instances by id; not reactive, written from ref callbacks
     const instances = {}
 
-    const remove = id => {
+    /* Removes a modal and reports what it was closed with */
+    const finish = (id, result) => {
       const index = modals.findIndex(modal => modal.id === id)
 
       if (index !== -1) {
-        modals.splice(index, 1)
+        const [modal] = modals.splice(index, 1)
+        modal.onDone?.(result)
       }
     }
 
+    /** Adds a modal and opens it on the next tick; returns its name. */
     const add = (
       component,
       componentAttrs = {},
       modalAttrs = {},
       modalListeners = {},
-      componentSlots = {}
+      componentSlots = {},
+      onDone
     ) => {
       const id = String(nextId++)
+      const name = modalAttrs.name || PREFIX + id
 
       modals.push(
         markRaw({
           id,
-          modalAttrs: { ...modalAttrs, name: modalAttrs.name || PREFIX + id },
+          modalAttrs: { ...modalAttrs, name },
           modalListeners,
           component: markRaw(component),
           componentAttrs,
-          componentSlots: toSlots(componentSlots)
+          componentSlots: toSlots(componentSlots),
+          onDone
         })
       )
 
@@ -71,10 +78,17 @@ export default defineComponent({
 
         // before-open can cancel the opening; then "closed" never fires.
         if (instance && !instance.isOpen) {
-          remove(id)
+          finish(id)
         }
       })
+
+      return name
     }
+
+    // The app is going away: settle whatever is still open.
+    onBeforeUnmount(() => {
+      for (const modal of [...modals]) finish(modal.id)
+    })
 
     /** Shown in this tick and not rendered yet */
     const isPending = name =>
@@ -97,7 +111,7 @@ export default defineComponent({
                 if (instance) instances[modal.id] = instance
                 else delete instances[modal.id]
               },
-              onClosed: () => remove(modal.id)
+              onClosed: event => finish(modal.id, event.params)
             }),
             () =>
               h(

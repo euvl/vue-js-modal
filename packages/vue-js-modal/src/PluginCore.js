@@ -3,6 +3,9 @@ import { Dom } from '@vue-js-modal/core'
 import ModalsContainer from './components/ModalsContainer.vue'
 import { UNSUPPORTED_ARGUMENT_ERROR } from './utils/errors'
 
+const isComponent = value =>
+  value !== null && (typeof value === 'object' || typeof value === 'function')
+
 /**
  * Modals mounted in the app, by name. Several modals may share a name; they
  * all respond to it.
@@ -89,15 +92,45 @@ export const createModalApi = (
     )
   }
 
+  /**
+   * open(component, componentProps, modalProps): shows a dynamic modal and
+   * returns a promise of what it is closed with (undefined for Escape, an
+   * overlay click or hideAll), with close(value) and name on it.
+   */
+  const open = (component, componentProps, modalProps = {}) => {
+    let done
+    const result = new Promise(resolve => {
+      done = resolve
+    })
+
+    const name = isComponent(component)
+      ? getContainer()?.add(
+          component,
+          componentProps,
+          { ...options.dynamicDefaults, ...modalProps },
+          {},
+          {},
+          done
+        )
+      : console.warn(UNSUPPORTED_ARGUMENT_ERROR, component)
+
+    // Nothing to render (server side, or not a component): settle now.
+    if (name === undefined) done()
+
+    return Object.assign(result, {
+      name,
+      close: value => {
+        if (name !== undefined) hide(name, value)
+      }
+    })
+  }
+
   const show = (...args) => {
     const [modal] = args
 
     if (typeof modal === 'string') {
       showStaticModal(...args)
-    } else if (
-      modal !== null &&
-      (typeof modal === 'object' || typeof modal === 'function')
-    ) {
+    } else if (isComponent(modal)) {
       showDynamicModal(...args)
     } else {
       console.warn(UNSUPPORTED_ARGUMENT_ERROR, modal)
@@ -124,5 +157,5 @@ export const createModalApi = (
     registry.get(name).some(modal => modal.isOpen) ||
     Boolean(container?.isPending(name))
 
-  return { context, show, hide, hideAll, toggle, isOpen }
+  return { context, open, show, hide, hideAll, toggle, isOpen }
 }

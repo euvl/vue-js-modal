@@ -35,7 +35,45 @@ export interface ModalEvent {
 
 export type ModalSlots = Record<string, Slot | VNode | VNode[]>
 
+/** The props a component takes. */
+type PropsOf<C> = C extends new (...args: any) => { $props: infer P }
+  ? P
+  : C extends (props: infer P, ...args: any) => any
+    ? P
+    : Record<string, unknown>
+
+/** The value a component emits with "close": emit('close', value). */
+export type CloseValueOf<C> =
+  NonNullable<PropsOf<C> extends { onClose?: infer F } ? F : never> extends (
+    value: infer R,
+    ...args: any[]
+  ) => any
+    ? R
+    : unknown
+
+/** Props for open(): the component's own, without the close listener open() adds. */
+export type OpenProps<C> = Omit<PropsOf<C>, 'onClose'>
+
+/** What open() returns: await it for the value the modal was closed with. */
+export interface ModalHandle<R = unknown> extends Promise<R | undefined> {
+  /** The dynamic modal's name, for hide(), isOpen() and so on. */
+  readonly name: string
+  /** Close the modal; the promise resolves with value. */
+  close(value?: R): void
+}
+
 export interface ModalApi {
+  /**
+   * Show a component in a modal. Resolves with what it is closed with:
+   * emit('close', value) in the component, handle.close(value) or
+   * hide(name, value); undefined for Escape, an overlay click or hideAll().
+   */
+  open<C extends Component>(
+    component: C,
+    ...args: {} extends OpenProps<C>
+      ? [props?: OpenProps<C>, modalProps?: DynamicModalProps]
+      : [props: OpenProps<C>, modalProps?: DynamicModalProps]
+  ): ModalHandle<CloseValueOf<C>>
   show(name: string, params?: unknown): void
   show(
     component: Component,

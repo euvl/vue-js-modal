@@ -4,7 +4,12 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createApp, h } from 'vue'
-import { createModalVue, setViewport, settle } from '../__tests__/helpers'
+import {
+  createModalVue,
+  keyup,
+  setViewport,
+  settle
+} from '../__tests__/helpers'
 
 let app
 let root
@@ -204,4 +209,126 @@ describe('dynamic modals', () => {
 
     expect(closed).toHaveBeenCalled()
   })
+})
+
+describe('open()', () => {
+  it('resolves with what the component closes with', async () => {
+    const handle = root.$modal.open(Content, { text: 'Delete?' })
+    await settle()
+
+    expect(document.querySelector('.text').textContent).toBe('Delete?')
+    document.querySelector('.close').click()
+
+    await expect(handle).resolves.toEqual({ via: 'button' })
+    await settle()
+    expect(containerModals()).toHaveLength(0)
+  })
+
+  it('handle.close(value) closes it and resolves with value', async () => {
+    const handle = root.$modal.open(Content)
+    await settle()
+
+    expect(root.$modal.isOpen(handle.name)).toBe(true)
+    handle.close(true)
+
+    await expect(handle).resolves.toBe(true)
+    expect(root.$modal.isOpen(handle.name)).toBe(false)
+  })
+
+  it('hide(name, value) resolves with value', async () => {
+    const handle = root.$modal.open(Content, {}, { name: 'confirm' })
+    await settle()
+
+    expect(handle.name).toBe('confirm')
+    root.$modal.hide('confirm', 'from outside')
+
+    await expect(handle).resolves.toBe('from outside')
+  })
+
+  it('resolves with undefined on Escape and hideAll()', async () => {
+    const escaped = root.$modal.open(Content)
+    await settle()
+    keyup(window, 27, 'Escape')
+    await expect(escaped).resolves.toBeUndefined()
+
+    const hidden = root.$modal.open(Content)
+    await settle()
+    root.$modal.hideAll()
+    await expect(hidden).resolves.toBeUndefined()
+  })
+
+  it('applies modal props over dynamicDefaults, with listeners', async () => {
+    const opened = vi.fn()
+    root.$modal.open(Content, {}, { width: 321, onOpened: opened })
+    await settle()
+
+    expect(containerModals()[0].modalAttrs).toMatchObject({
+      width: 321,
+      draggable: true
+    })
+    expect(opened).toHaveBeenCalled()
+  })
+
+  it('resolves with undefined when before-open cancels it', async () => {
+    const handle = root.$modal.open(
+      Content,
+      {},
+      {
+        onBeforeOpen: event => event.cancel()
+      }
+    )
+
+    await expect(handle).resolves.toBeUndefined()
+    expect(containerModals()).toHaveLength(0)
+  })
+
+  it('stays pending while before-close cancels the close', async () => {
+    const handle = root.$modal.open(
+      Content,
+      {},
+      {
+        onBeforeClose: event => event.cancel()
+      }
+    )
+    await settle()
+    const settled = vi.fn()
+    handle.then(settled)
+
+    handle.close(true)
+    await settle()
+
+    expect(settled).not.toHaveBeenCalled()
+    expect(root.$modal.isOpen(handle.name)).toBe(true)
+  })
+
+  it('resolves with undefined when the app unmounts', async () => {
+    const handle = root.$modal.open(Content)
+    await settle()
+
+    app.unmount()
+    app = createApp({ render: () => null }) // for afterEach
+
+    await expect(handle).resolves.toBeUndefined()
+  })
+
+  it('warns and resolves with undefined for a non-component', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const handle = root.$modal.open('not-a-component')
+
+    expect(warn).toHaveBeenCalled()
+    await expect(handle).resolves.toBeUndefined()
+    expect(handle.name).toBeUndefined()
+    warn.mockRestore()
+  })
+})
+
+it('the closed event carries what the modal was closed with', async () => {
+  const closed = vi.fn()
+  root.$modal.show(Content, {}, { name: 'p' }, { closed })
+  await settle()
+
+  root.$modal.hide('p', { reason: 'saved' })
+  await settle()
+
+  expect(closed.mock.calls[0][0].params).toEqual({ reason: 'saved' })
 })
