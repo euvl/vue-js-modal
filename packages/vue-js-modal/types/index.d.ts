@@ -1,4 +1,13 @@
-import type { App, Component, Plugin, Slot, VNode } from 'vue'
+import type {
+  App,
+  Component,
+  DefineSetupFnComponent,
+  Plugin,
+  Slot,
+  SlotsType,
+  StyleValue,
+  VNode
+} from 'vue'
 
 export interface VueJSModalOptions {
   /** Global name of the modal component. Default "Modal". */
@@ -8,12 +17,13 @@ export interface VueJSModalOptions {
   /** Global name of the dialog component. Default "VDialog". */
   dialogComponentName?: string
   /** Modal props applied to every dynamic modal. */
-  dynamicDefaults?: Record<string, unknown>
+  dynamicDefaults?: DynamicModalProps
 }
 
 /** Payload of before-open / opened / before-close / closed / resize. */
 export interface ModalEvent {
-  name: string
+  /** The modal's name; undefined for an unnamed (v-model) modal. */
+  name: string | undefined
   ref: HTMLElement | null
   state?: 'before-open' | 'opened' | 'before-close' | 'closed'
   params?: unknown
@@ -30,7 +40,7 @@ export interface ModalApi {
   show(
     component: Component,
     componentProps?: Record<string, unknown>,
-    modalProps?: Record<string, unknown>,
+    modalProps?: DynamicModalProps,
     modalEvents?: Record<string, (...args: any[]) => unknown>,
     componentSlots?: ModalSlots
   ): void
@@ -57,16 +67,118 @@ export declare const EscapeStrategy: {
   readonly Pass: 'pass'
 }
 
+/** A size: pixels as a number or "300px" / "300", a "50%" of the window, or "auto". */
+export type ModalSize = number | `${number}` | `${number}px` | `${number}%` | 'auto'
+
+/** A resize handle: right, bottom-right, bottom, ... top-right. */
+export type ResizeEdge = 'r' | 'br' | 'b' | 'bl' | 'l' | 'tl' | 't' | 'tr'
+
+export interface ModalProps {
+  /** Opens/closes it with $modal.show(name) / $modal.hide(name). */
+  name?: string
+  /** v-model: whether the modal is open. */
+  modelValue?: boolean
+  /** Where it renders: a CSS selector (default "body"), or false for in place. */
+  teleport?: string | boolean
+  resizable?: boolean
+  /** Default: all eight. */
+  resizeEdges?: ResizeEdge[]
+  /** Keep the modal centered while resizing. Default true. */
+  centerResize?: boolean
+  /** Show the corner resize indicator. Default true. */
+  resizeIndicator?: boolean
+  /** Fit the window when it is smaller than the modal. */
+  adaptive?: boolean
+  /** true, or a selector for the drag handle inside the modal. */
+  draggable?: boolean | string
+  /** With height "auto": scroll the page when the modal is taller than the window. */
+  scrollable?: boolean
+  focusTrap?: boolean
+  /** Reset size and position each time it opens. */
+  reset?: boolean
+  overlayTransition?: string
+  transition?: string
+  /** Close on an overlay click. Default true. */
+  clickToClose?: boolean
+  /** Default "close" when clickToClose is true, otherwise "none". */
+  escape?: EscapeStrategy
+  /** Classes of the modal box. */
+  classes?: string | string[]
+  /** Styles of the modal box. */
+  styles?: StyleValue
+  minWidth?: number
+  minHeight?: number
+  maxWidth?: number
+  maxHeight?: number
+  /** Default 600. */
+  width?: ModalSize
+  /** Default 300. */
+  height?: ModalSize
+  /** Horizontal position, 0 (left) to 1 (right). Default 0.5. */
+  shiftX?: number
+  /** Vertical position, 0 (top) to 1 (bottom). Default 0.5. */
+  shiftY?: number
+}
+
+/** Props of a dynamic modal: modal props, plus attributes such as class. */
+export type DynamicModalProps = ModalProps & Record<string, unknown>
+
+export type ModalEmits = {
+  'update:modelValue': (value: boolean) => void
+  'before-open': (event: ModalEvent) => void
+  opened: (event: ModalEvent) => void
+  'before-close': (event: ModalEvent) => void
+  closed: (event: ModalEvent) => void
+  resize: (event: ModalEvent) => void
+}
+
+/** What a template ref on <modal> gives. */
+export interface ModalExposed {
+  /** Open (true) or close (false) it; params reach the events. */
+  toggle(open: boolean, params?: unknown): void
+  readonly isOpen: boolean
+}
+
+type ModalBase = DefineSetupFnComponent<
+  ModalProps,
+  ModalEmits,
+  SlotsType<{ default?: () => VNode[] }>
+>
+
 /** The modal component, for local registration. */
-export declare const Modal: Component
+export declare const Modal: new (
+  ...args: ConstructorParameters<ModalBase>
+) => InstanceType<ModalBase> & ModalExposed
+
+export interface DialogProps {
+  /** Name for $modal.show(name, params). Default "dialog". */
+  name?: string
+  width?: ModalSize
+  clickToClose?: boolean
+  transition?: string
+  /** Render title, text and button titles as HTML. Default true. */
+  html?: boolean
+}
+
+export type DialogEmits = {
+  'before-opened': (event: ModalEvent) => void
+  opened: (event: ModalEvent) => void
+  'before-closed': (event: ModalEvent) => void
+  closed: (event: ModalEvent) => void
+}
+
 /** The dialog component, for local registration. */
-export declare const Dialog: Component
+export declare const Dialog: DefineSetupFnComponent<DialogProps, DialogEmits>
 /** Package version. */
 export declare const version: string
 
 declare module 'vue' {
   interface ComponentCustomProperties {
     $modal: ModalApi
+  }
+  interface GlobalComponents {
+    Modal: typeof Modal
+    VDialog: typeof Dialog
   }
 }
 

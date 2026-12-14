@@ -18,6 +18,7 @@ Added:
 * `useModal()` for the Composition API
 * `vue-js-modal/nocss` and `vue-js-modal/styles.css` entry points; `exports` map; ESM no-CSS build (dist/index.nocss.mjs)
 * `$modal` is typed on every component (`ComponentCustomProperties`)
+* Typed `<Modal>` and `<VDialog>` props, events and template ref (`ModalProps`, `ModalExposed`, `ModalSize`, ...), so editors autocomplete and vue-tsc checks them, also when registered globally
 * `escape` prop: `"close"`, `"none"` or `"pass"` (also exported as `EscapeStrategy`); default follows `clickToClose`
 * `$modal.isOpen(name)`; counts a dynamic modal from the moment it is shown
 * `<v-dialog name="...">` for several dialogs (default name is still `"dialog"`)

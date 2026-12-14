@@ -52,3 +52,49 @@ const strategy: EscapeStrategy = EscapeStrategy.Pass;
 // @ts-expect-error: not a strategy
 const wrong: EscapeStrategy = "sometimes";
 const open: boolean = api.isOpen("x");
+
+// <Modal> props, events and template ref
+import { type ModalProps, type ModalExposed, type ModalSize } from "../index";
+
+type Props = InstanceType<typeof Modal>["$props"];
+const props: Props = {
+  modelValue: true,
+  "onUpdate:modelValue": (value: boolean) => value,
+  teleport: "#modals",
+  width: "50%",
+  height: "auto",
+  maxWidth: 800,
+  draggable: ".handle",
+  resizeEdges: ["r", "br"],
+  escape: "pass",
+  styles: { color: "red" },
+  onClosed: (event: ModalEvent) => event.name,
+  onResize: (event: ModalEvent) => event.size?.width,
+};
+const noTeleport: Props = { teleport: false };
+// @ts-expect-error: not a size
+const badSize: Props = { width: "wide" };
+// @ts-expect-error: not an edge
+const badEdge: Props = { resizeEdges: ["x"] };
+// @ts-expect-error: not a strategy
+const badEscape: Props = { escape: "sometimes" };
+// @ts-expect-error: unknown prop
+const unknownProp: Props = { colour: "red" };
+
+const sizes: ModalSize[] = [300, "300", "300px", "50%", "auto"];
+
+declare const modalRef: InstanceType<typeof Modal>;
+modalRef.toggle(true, { id: 1 });
+const isOpenNow: boolean = modalRef.isOpen;
+const exposed: ModalExposed = modalRef;
+
+type DialogP = InstanceType<typeof Dialog>["$props"];
+const dialogProps: DialogP = { name: "confirm", html: false, onClosed: (e: ModalEvent) => e };
+// @ts-expect-error: not a dialog prop
+const badDialog: DialogP = { draggable: true };
+
+// Dynamic modal props are checked too
+api.show(Comp, {}, { width: "50%", class: "extra" });
+// @ts-expect-error: not a size
+api.show(Comp, {}, { width: "wide" });
+const all: ModalProps = {};
