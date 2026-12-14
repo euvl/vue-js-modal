@@ -23,7 +23,8 @@
     "alert",
     "modal",
     "vue-js-modal",
-    "vue-modal"
+    "vue-modal",
+    "nuxt"
   ],
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -39,6 +40,10 @@
       "import": "./dist/index.nocss.mjs",
       "require": "./dist/index.nocss.js"
     },
+    "./nuxt": {
+      "types": "./types/nuxt.d.ts",
+      "import": "./nuxt/module.mjs"
+    },
     "./styles.css": "./dist/styles.css",
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
@@ -51,7 +56,9 @@
   ],
   "files": [
     "dist",
-    "types/index.d.ts"
+    "nuxt",
+    "types/index.d.ts",
+    "types/nuxt.d.ts"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org"
@@ -63,8 +70,8 @@
     "test:types": "tsc -p types/test",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
+    "lint": "eslint src nuxt",
+    "lint:fix": "eslint src nuxt --fix",
     "prepublishOnly": "pnpm run build"
   },
   "peerDependencies": {

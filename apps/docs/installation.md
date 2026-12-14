@@ -36,18 +36,38 @@ const open = () => modal.show('hello')
 </script>
 ```
 
+## Nuxt
+
+Nuxt 3 and 4 have a module:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['vue-js-modal/nuxt'],
+  vueJsModal: {
+    dialog: true // any plugin option
+  }
+})
+```
+
+It installs the plugin on the server and in the browser and adds the stylesheet to the page, so it is in the server-rendered HTML. `useModal()` is auto-imported, and `<Modal>`, `<VDialog>` and `$modal` work in every component.
+
+- Options can also be given inline: `modules: [['vue-js-modal/nuxt', { dialog: true }]]`
+- `css: false` leaves out the default stylesheet, for your own styles
+
+When you import from the package yourself (`Modal`, `EscapeStrategy`), use `vue-js-modal/nocss`, so the styles are not added a second time:
+
+```ts
+import { EscapeStrategy } from 'vue-js-modal/nocss'
+```
+
 ## SSR
 
-The plugin is safe to install on the server: nothing touches `document` until a modal is shown in the browser. With Nuxt, register a plugin and load the stylesheet:
+The plugin is safe to install on the server: nothing touches `document` until a modal is shown in the browser. Modals are closed when the page is rendered, so they render nothing on the server and hydrate without mismatches. Outside Nuxt, use the no-CSS build and load the stylesheet with your page:
 
 ```js
-// plugins/vue-js-modal.js
 import VModal from 'vue-js-modal/nocss'
 import 'vue-js-modal/styles.css'
-
-export default defineNuxtPlugin(nuxtApp => {
-  nuxtApp.vueApp.use(VModal)
-})
 ```
 
 ::: tip Builds in `dist/`

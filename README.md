@@ -72,6 +72,18 @@ this.$modal.show('dialog', {
 
 See the [documentation](https://euvl.github.io/vue-js-modal/) for all props, events and options.
 
+## Nuxt
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['vue-js-modal/nuxt'],
+  vueJsModal: { dialog: true }
+})
+```
+
+The plugin, the stylesheet and `useModal()` (auto-imported) are set up for Nuxt 3 and 4, with server rendering.
+
 ## SSR and CSS
 
 Styles are injected by default. To load them yourself, or for server rendering:
