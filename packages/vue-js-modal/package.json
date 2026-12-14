@@ -1,7 +1,7 @@
 {
   "name": "vue-js-modal",
   "description": "Modal and dialog components for Vue 3: draggable, resizable, adaptive and accessible.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "author": "euvl <yev.dev@gmail.com>",
   "license": "MIT",
   "homepage": "https://euvl.github.io/vue-js-modal/",
