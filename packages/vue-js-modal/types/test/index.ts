@@ -45,8 +45,10 @@ const name: string = api.context.componentName;
 const components: Component[] = [Modal, Dialog];
 const v: string = version;
 
-// @ts-expect-error: unknown method
+// open(name): a static modal or dialog, by name
 api.open("x");
+// @ts-expect-error: not a name or a component
+api.open(42);
 
 const strategy: EscapeStrategy = EscapeStrategy.Pass;
 // @ts-expect-error: not a strategy
@@ -166,3 +168,40 @@ api.open(Comp, {}, { drawer: true });
 api.show(Comp, {}, { drawer: "top" });
 // @ts-expect-error: not a side
 api.open(Comp, {}, { drawer: "middle" });
+
+// Awaiting a dialog
+import { type DialogButton, type DialogParams } from "../index";
+
+async function confirmDelete() {
+  const answer = await api.open("dialog", {
+    title: "Delete?",
+    buttons: [
+      { title: "Cancel", value: false },
+      { title: "Delete", value: true },
+    ],
+  });
+  const ok: boolean | undefined = answer;
+
+  const saved = api.open<string>("dialog", {
+    buttons: [{ title: "Save", handler: (i, e, { close }) => close("done") }],
+  });
+  saved.close("now");
+  const savedName: string = saved.name;
+
+  // Any static modal, with any params
+  api.open("login", { email: "a@b.c" });
+
+  // @ts-expect-error: a button needs a title
+  api.open("dialog", { buttons: [{ value: 1 }] });
+}
+const buttonList: DialogButton<number>[] = [{ title: "One", value: 1 }];
+const dialogParams: DialogParams = { text: "Hi", class: "x" };
+
+type DialogInstanceProps = InstanceType<typeof Dialog>["$props"];
+const boundDialog: DialogInstanceProps = {
+  modelValue: true,
+  "onUpdate:modelValue": (value: boolean) => value,
+  title: "T",
+  text: "x",
+  buttons: buttonList,
+};

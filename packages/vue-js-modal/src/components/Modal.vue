@@ -419,6 +419,15 @@ const open = params => {
 /* What the modal was closed with; the "closed" event carries it */
 let closeParams
 
+/* $modal.open(name): resolved with closeParams once it has closed */
+const closeWaiters = new Set()
+
+const settleWaiters = value => {
+  const waiters = [...closeWaiters]
+  closeWaiters.clear()
+  waiters.forEach(resolve => resolve(value))
+}
+
 const finishClose = () => {
   if (!visible.value) {
     return
@@ -426,6 +435,7 @@ const finishClose = () => {
 
   visible.value = false
   emit('closed', createModalEvent({ state: 'closed', params: closeParams }))
+  settleWaiters(closeParams)
 }
 
 const close = params => {
@@ -618,7 +628,9 @@ const handle = {
   toggle,
   get isOpen() {
     return isOpen.value
-  }
+  },
+  /** Resolves with what it is closed with; undefined if it is removed */
+  whenClosed: () => new Promise(resolve => closeWaiters.add(resolve))
 }
 
 const register = name => name !== undefined && registry?.add(name, handle)
@@ -657,6 +669,7 @@ onBeforeUnmount(() => {
   }
 
   unregister(props.name)
+  settleWaiters(undefined)
   ModalStack.remove(stackEntry)
   ScrollLock.unlock(stackEntry)
   resizeObserver?.disconnect()

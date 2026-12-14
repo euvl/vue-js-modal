@@ -1,13 +1,13 @@
 // @vitest-environment node
 //
 // Server rendering, with no DOM.
-import { createSSRApp, h } from 'vue'
+import { createSSRApp, h, resolveComponent } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 
-import VModal, { Modal, Dialog } from '../index.js'
+import VModal, { Modal, Dialog, Drawer } from '../index.js'
 
-const render = (component, options = { dialog: true }) => {
+const render = (component, options = { dialog: true, drawer: true }) => {
   const app = createSSRApp(component)
   app.use(VModal, options)
   return renderToString(app)
@@ -49,5 +49,36 @@ describe('server rendering', () => {
     })
 
     expect(html).toContain('ok')
+  })
+
+  it('renders drawers, even open ones, as placeholders', async () => {
+    const html = await render({
+      render: () =>
+        h('div', { id: 'app' }, [
+          h(Drawer, { name: 'side' }, () => 'Menu'),
+          // Opens once mounted in the browser; nothing to lock on the server
+          h(Drawer, { side: 'bottom', modelValue: true }, () => 'Sheet'),
+          h(resolveComponent('VDrawer'), { side: 'left' }, () => 'Global')
+        ])
+    })
+
+    expect(html).toContain('id="app"')
+    expect(html).not.toMatch(/Menu|Sheet|Global|vm--drawer|vm--modal/)
+  })
+
+  it('settles $modal.open() in a drawer with undefined', async () => {
+    let result = 'pending'
+    await render({
+      async serverPrefetch() {
+        result = await this.$modal.open(
+          { render: () => h('div') },
+          {},
+          { drawer: 'left' }
+        )
+      },
+      render: () => h('p')
+    })
+
+    expect(result).toBeUndefined()
   })
 })

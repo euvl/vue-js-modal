@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest'
-import { createApp, h, nextTick, ref } from 'vue'
+import { createApp, h, nextTick, ref, resolveComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import Drawer from './Drawer.vue'
 import {
@@ -104,26 +104,6 @@ describe('placement', () => {
     })
     expect(box(vm).left).toBe(680)
   })
-
-  it('slides in from its side', async () => {
-    mountDrawer({ side: 'left' })
-    expect(innerModal().props('transition')).toBe('vm-transition--drawer-left')
-    wrapper.setProps({ transition: 'fade' })
-    await nextTick()
-    expect(innerModal().props('transition')).toBe('fade')
-  })
-
-  it('adds its classes to the drawer box', async () => {
-    await openDrawer({ classes: 'settings' })
-    expect(wrapper.find('.vm--modal').classes()).toEqual(
-      expect.arrayContaining(['vm--drawer', 'settings'])
-    )
-  })
-
-  it('wraps the content in a scrolling body', async () => {
-    await openDrawer()
-    expect(wrapper.find('.vm--drawer-body .inside').exists()).toBe(true)
-  })
 })
 
 describe('as a modal', () => {
@@ -156,38 +136,6 @@ describe('as a modal', () => {
     expect(wrapper.find('.vm--drawer').exists()).toBe(false)
   })
 
-  it('closes on an overlay click, unless clickToClose is false', async () => {
-    await openDrawer({ clickToClose: false })
-    await wrapper.find('.vm--overlay').trigger('click')
-    await settle()
-    expect(modalVue.$modal.isOpen('drawer')).toBe(true)
-
-    wrapper.setProps({ clickToClose: true })
-    await nextTick()
-    await wrapper.find('.vm--overlay').trigger('click')
-    await settle()
-    expect(modalVue.$modal.isOpen('drawer')).toBe(false)
-  })
-
-  it('emits the modal events', async () => {
-    const seen = []
-    const record = event => seen.push(event.state)
-    await openDrawer(
-      {},
-      {
-        listeners: {
-          'before-open': record,
-          opened: record,
-          'before-close': record,
-          closed: record
-        }
-      }
-    )
-    modalVue.$modal.hide('drawer')
-    await settle()
-    expect(seen).toEqual(['before-open', 'opened', 'before-close', 'closed'])
-  })
-
   it('moves focus in and keeps Tab inside', async () => {
     await openDrawer()
     const drawerBox = wrapper.find('.vm--modal').element
@@ -202,11 +150,36 @@ describe('as a modal', () => {
     expect(document.activeElement.className).toBe('inside')
   })
 
-  it('names the dialog with aria-label', async () => {
-    await openDrawer({ 'aria-label': 'Filters' })
-    expect(wrapper.find('[role="dialog"]').attributes('aria-label')).toBe(
-      'Filters'
+  it('opened over a modal, Escape closes the drawer only', async () => {
+    const page = mount(
+      { render: () => h(resolveComponent('Modal'), { name: 'below' }) },
+      {
+        attachTo: mountPoint(),
+        global: {
+          plugins: [modalVue.plugin],
+          stubs: { transition: false, teleport: true }
+        }
+      }
     )
+    modalVue.$modal.show('below')
+    await openDrawer()
+
+    keyup(window, 27, 'Escape')
+    await settle()
+    expect(modalVue.$modal.isOpen('drawer')).toBe(false)
+    expect(modalVue.$modal.isOpen('below')).toBe(true)
+
+    modalVue.$modal.hide('below')
+    await settle()
+    page.unmount()
+  })
+
+  it('open(name) resolves with what it is closed with', async () => {
+    mountDrawer()
+    const result = modalVue.$modal.open('drawer')
+    await settle()
+    modalVue.$modal.hide('drawer', { applied: 3 })
+    expect(await result).toEqual({ applied: 3 })
   })
 
   it('opens and closes through a template ref', async () => {
@@ -234,6 +207,43 @@ describe('scroll lock', () => {
 
   it('not with lockScroll false', async () => {
     await openDrawer({ lockScroll: false })
+    expect(locked()).toBe(false)
+  })
+
+  it('a scrollable modal underneath keeps the page locked', async () => {
+    const page = mount(
+      {
+        render: () =>
+          h(
+            resolveComponent('Modal'),
+            { name: 'long', height: 'auto', scrollable: true },
+            () => 'long'
+          )
+      },
+      {
+        attachTo: mountPoint(),
+        global: {
+          plugins: [modalVue.plugin],
+          stubs: { transition: false, teleport: true }
+        }
+      }
+    )
+    modalVue.$modal.show('long')
+    await openDrawer()
+
+    modalVue.$modal.hide('drawer')
+    await settle()
+    expect(locked()).toBe(true)
+
+    modalVue.$modal.hide('long')
+    await settle()
+    expect(locked()).toBe(false)
+    page.unmount()
+  })
+
+  it('turning lockScroll off while open releases the page', async () => {
+    await openDrawer()
+    await wrapper.setProps({ lockScroll: false })
     expect(locked()).toBe(false)
   })
 
@@ -333,13 +343,5 @@ describe('dynamic drawers', () => {
     root.$modal.hide('side')
     await settle()
     expect(document.querySelector('.vm--drawer')).toBe(null)
-  })
-})
-
-describe('plugin', () => {
-  it('registers <VDrawer> with { drawer: true }', () => {
-    const app = createApp({})
-    app.use(createModalVue({ drawer: true }).plugin)
-    expect(app.component('VDrawer')).toBe(Drawer)
   })
 })

@@ -109,18 +109,46 @@ app.use(VModal, { dialog: true })
 <v-dialog />
 ```
 
+Open it with `$modal.open` and await the button that was clicked:
+
 ```js
-this.$modal.show('dialog', {
+const confirmed = await this.$modal.open('dialog', {
   title: 'Delete file?',
   text: 'This cannot be undone.',
   buttons: [
-    { title: 'Cancel', handler: () => this.$modal.hide('dialog') },
-    { title: 'Delete', handler: () => remove() }
+    { title: 'Cancel', value: false },
+    { title: 'Delete', value: true }
   ]
 })
+
+if (confirmed) remove()
 ```
 
-All params are optional. A button handler is called with `(index, event, { source })`.
+A button without a `handler` closes the dialog with its `value`. Escape or a click outside resolves with `undefined`. `$modal.show('dialog', params)` opens it the same way, without the promise.
+
+A button with a `handler` leaves closing to the handler, which is called with `(index, event, { source, close })`. Call `close(value)` when it is done, for example after a request:
+
+```js
+{ title: 'Delete', handler: async (index, event, { close }) => {
+  await remove()
+  close(true)
+} }
+```
+
+All params are optional. `component` and `props` render a component instead of `text`, and `class` is added to the dialog box.
+
+A dialog can also be written in the template, with `v-model` and its content as props. A `<v-dialog>` with `v-model` has no name unless you give it one, so `$modal.show('dialog')` does not open it:
+
+```html
+<v-dialog
+  v-model="confirmOpen"
+  title="Unsaved changes"
+  text="Leave without saving?"
+  :buttons="[{ title: 'Stay' }, { title: 'Leave', handler: leave }]"
+/>
+```
+
+The params of `show()` or `open()` take precedence over these props.
 
 Each `<v-dialog>` answers to its `name` (default `"dialog"`), so you can have several: `<v-dialog name="confirm" />` opens with `this.$modal.show('confirm', params)`.
 

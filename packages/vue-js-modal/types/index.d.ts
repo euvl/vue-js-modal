@@ -68,6 +68,16 @@ export interface ModalHandle<R = unknown> extends Promise<R | undefined> {
 
 export interface ModalApi {
   /**
+   * Show the modals with this name (a <Modal>, a <VDialog>). Resolves with
+   * what the first is closed with: hide(name, value), handle.close(value)
+   * or a dialog button's value; undefined when none could open or it was
+   * dismissed. R is inferred from the dialog buttons' values.
+   */
+  open<R = unknown>(
+    name: string,
+    params?: DialogParams<R> & Record<string, unknown>
+  ): ModalHandle<R>
+  /**
    * Show a component in a modal. Resolves with what it is closed with:
    * emit('close', value) in the component, handle.close(value) or
    * hide(name, value); undefined for Escape, an overlay click or hideAll().
@@ -198,9 +208,48 @@ export declare const Modal: new (
   ...args: ConstructorParameters<ModalBase>
 ) => InstanceType<ModalBase> & ModalExposed
 
+/** What a dialog button's handler gets as its third argument. */
+export interface DialogButtonContext<R = unknown> {
+  source: 'click'
+  /** Close the dialog; $modal.open(name) resolves with value. */
+  close(value?: R): void
+}
+
+export interface DialogButton<R = unknown> {
+  title: string
+  /** Replaces the default "vue-dialog-button" class. */
+  class?: string
+  /** Without a handler, the button closes the dialog with this value. */
+  value?: R
+  /** Called instead of closing; close with context.close(value). */
+  handler?: (
+    index: number,
+    event: MouseEvent,
+    context: DialogButtonContext<R>
+  ) => void
+}
+
+/** The params of $modal.show(name, params) / $modal.open(name, params). */
+export interface DialogParams<R = unknown> {
+  title?: string
+  text?: string
+  buttons?: DialogButton<R>[]
+  /** A component to render instead of text, with its props. */
+  component?: Component
+  props?: Record<string, unknown>
+  /** Added to the dialog box's classes. */
+  class?: string
+}
+
 export interface DialogProps {
-  /** Name for $modal.show(name, params). Default "dialog". */
+  /** Name for $modal.show(name, params). Default "dialog", none with v-model. */
   name?: string
+  /** v-model: whether the dialog is open. */
+  modelValue?: boolean
+  /** Content when written in the template; show()/open() params win. */
+  title?: string
+  text?: string
+  buttons?: DialogButton[]
   width?: ModalSize
   clickToClose?: boolean
   transition?: string
@@ -209,6 +258,7 @@ export interface DialogProps {
 }
 
 export type DialogEmits = {
+  'update:modelValue': (value: boolean) => void
   'before-opened': (event: ModalEvent) => void
   opened: (event: ModalEvent) => void
   'before-closed': (event: ModalEvent) => void

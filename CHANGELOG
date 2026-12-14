@@ -4,6 +4,13 @@ Added:
 
 * `<v-drawer>` (`Drawer`): a modal that slides in from the left, right, top or bottom. `side`, `size`, `resizable` (by the edge facing the page) and `lockScroll`; everything else (`v-model`, `name`, Escape, events, focus) works as on `<Modal>`. Register it with `app.use(VModal, { drawer: true })`
 * `$modal.open(Component, props, { drawer: 'left' })` (or `show`) opens a component in a drawer
+* `$modal.open(name, params)` shows a static modal or `<v-dialog>` and resolves with what it is closed with (`hide(name, value)`, `handle.close(value)`); `undefined` when dismissed, cancelled, removed or not mounted
+* `<v-dialog>` buttons have a `value`: `await $modal.open('dialog', { buttons: [{ title: 'Delete', value: true }] })`. Handlers get `close(value)` in their third argument
+* `<v-dialog>` takes `v-model`, and `title`, `text` and `buttons` as props; `show()`/`open()` params take precedence. With `v-model` it has no default name
+
+Changed:
+
+* A `<v-dialog>` button without a `handler` now closes the dialog (with its `value`); before, it did nothing
 
 Fixed:
 

@@ -311,13 +311,16 @@ describe('open()', () => {
     await expect(handle).resolves.toBeUndefined()
   })
 
-  it('warns and resolves with undefined for a non-component', async () => {
+  it.each([
+    ['a non-component', 42, undefined],
+    ['a name no modal has', 'typo', 'typo']
+  ])('warns and resolves with undefined for %s', async (_, arg, name) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const handle = root.$modal.open('not-a-component')
+    const handle = root.$modal.open(arg)
 
     expect(warn).toHaveBeenCalled()
     await expect(handle).resolves.toBeUndefined()
-    expect(handle.name).toBeUndefined()
+    expect(handle.name).toBe(name)
     warn.mockRestore()
   })
 })

@@ -93,11 +93,43 @@ export const createModalApi = (
   }
 
   /**
+   * open(name, params): shows the modals with this name (a <Modal>, a
+   * <VDialog>) and resolves with what the first of them is closed with:
+   * hide(name, value), or a dialog button's value. Undefined when none is
+   * mounted, before-open cancels, or it is dismissed.
+   */
+  const openStatic = (name, params) => {
+    // A typo would otherwise resolve with undefined, like a dismissal.
+    // Not on the server, where no modal is mounted.
+    if (!registry.get(name).length && typeof document !== 'undefined') {
+      console.warn(`[vue-js-modal] open("${name}"): no modal has this name`)
+    }
+
+    const opened = registry.get(name).filter(modal => {
+      modal.toggle(true, params)
+      return modal.isOpen
+    })
+
+    const result = opened.length
+      ? Promise.race(opened.map(modal => modal.whenClosed()))
+      : Promise.resolve(undefined)
+
+    return Object.assign(result, {
+      name,
+      close: value => hide(name, value)
+    })
+  }
+
+  /**
    * open(component, componentProps, modalProps): shows a dynamic modal and
    * returns a promise of what it is closed with (undefined for Escape, an
    * overlay click or hideAll), with close(value) and name on it.
    */
   const open = (component, componentProps, modalProps = {}) => {
+    if (typeof component === 'string') {
+      return openStatic(component, componentProps)
+    }
+
     let done
     const result = new Promise(resolve => {
       done = resolve

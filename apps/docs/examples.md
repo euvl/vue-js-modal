@@ -145,20 +145,31 @@ this.$modal.show(
 Enable dialogs with `app.use(VModal, { dialog: true })` and add `<v-dialog />` once.
 
 ```js
-this.$modal.show('dialog', {
+const confirmed = await this.$modal.open('dialog', {
   title: 'Delete project?',
   text: 'This cannot be undone.',
   buttons: [
-    { title: 'Cancel', handler: () => this.$modal.hide('dialog') },
-    {
-      title: 'Delete',
-      handler: async () => {
-        await this.deleteProject()
-        this.$modal.hide('dialog')
-      }
-    }
+    { title: 'Cancel', value: false },
+    { title: 'Delete', value: true }
   ]
 })
+
+if (confirmed) await this.deleteProject()
+```
+
+To keep the dialog open while the work runs, close it from a handler instead:
+
+```js
+buttons: [
+  { title: 'Cancel', value: false },
+  {
+    title: 'Delete',
+    handler: async (index, event, { close }) => {
+      await this.deleteProject()
+      close(true)
+    }
+  }
+]
 ```
 
 ## A side panel

@@ -133,6 +133,7 @@ export default {
       drawerOpen: false,
       drawerSide: 'right',
       sheetAnswer: 'Dynamic, height auto',
+      dialogAnswer: "await $modal.open('dialog')",
       confirmAnswer: 'Click to answer',
       canBeShown: false,
       version: __VERSION__
@@ -201,7 +202,8 @@ export default {
             ),
             example('With buttons', 'Three actions', () =>
               this.showButtonsDialog()
-            )
+            ),
+            example('Await a button', this.dialogAnswer, () => this.askDialog())
           ]
         },
         {
@@ -302,6 +304,18 @@ export default {
       )
 
       this.confirmAnswer = `Answered: ${confirmed}`
+    },
+
+    async askDialog() {
+      const answer = await this.$modal.open('dialog', {
+        title: 'Discard draft?',
+        text: 'Escape or a click outside answers undefined.',
+        buttons: [
+          { title: 'Keep', value: 'keep' },
+          { title: 'Discard', value: 'discard' }
+        ]
+      })
+      this.dialogAnswer = `Answered: ${answer}`
     },
 
     async openSheet() {

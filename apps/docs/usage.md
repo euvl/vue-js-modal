@@ -158,6 +158,18 @@ With TypeScript, `open()` checks the component's props, including required ones,
 
 ---
 
+#### `$modal.open(name, params)`
+
+Shows the modals with this name, a `<modal>` or a [`<v-dialog>`](./intro#dialogs), and returns a promise of the value it is closed with: `$modal.hide(name, value)`, `handle.close(value)`, or the `value` of the dialog button clicked. It resolves with `undefined` when the modal is dismissed, when no modal has that name (with a console warning, as that is usually a typo), or when `before-open` cancels the opening. If the modal is removed while open, the promise resolves with `undefined` rather than hanging.
+
+```js
+const shared = await this.$modal.open('share-modal', { url })
+```
+
+If the modal is already open, the call does not reopen it and waits for the same close.
+
+---
+
 #### `$modal.show(component, componentProps, modalProps, modalEvents, componentSlots)`
 
 Opens a component in a modal without returning a promise. Use it when you need to fill the component's slots.
