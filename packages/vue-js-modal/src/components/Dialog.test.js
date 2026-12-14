@@ -240,4 +240,12 @@ describe('Dialog', () => {
     ).toBe('Saved.')
     expect(box.hasAttribute('aria-describedby')).toBe(false)
   })
+
+  it('with a component and no title, points aria-labelledby at nothing missing', async () => {
+    mountDialog()
+    await showDialog({ component: { render: () => h('p', 'custom') } })
+
+    const box = wrapper.find('.vm--modal').element
+    expect(box.hasAttribute('aria-labelledby')).toBe(false)
+  })
 })

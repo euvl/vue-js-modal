@@ -279,6 +279,22 @@ describe('resizeShift', () => {
   })
 })
 
+describe('resizedSize, min over max', () => {
+  it('keeps minWidth when the window is narrower than it', () => {
+    const result = Geometry.resizedSize({
+      handle: Geometry.Handle.Bottom,
+      pointer: { x: 300, y: 500 },
+      previousPointer: { x: 300, y: 400 },
+      element: { left: 0, top: 0, width: 800, height: 300 },
+      viewport: { width: 600, height: 800 },
+      min: { width: 800, height: 0 },
+      max: { width: 600, height: 800 }
+    })
+
+    expect(result.width).toBe(800)
+  })
+})
+
 describe('resizedSize', () => {
   const element = { left: 200, top: 250, width: 600, height: 300 }
   const size = (handle, pointer, previousPointer, extra = {}) =>

@@ -41,6 +41,16 @@ Changed:
 * Fix: `height: "auto"` + `adaptive` + `scrollable` scrolls instead of clipping the content
 * Fix: resizing continues when the pointer leaves the window
 * Fix: mixing `vue-js-modal` and `vue-js-modal/nocss` imports in one app works (`useModal()` found no plugin)
+* Fix: closing a modal opened from code in the same tick it was opened (`handle.close()`, `hide()`, `toggle()`, `hideAll()`) closes it; before, it opened anyway
+* Fix: a modal opened from code closes only itself (`emit('close')`, `handle.close()`), not other modals with the same name; a `close` listener passed in its props still runs
+* Fix: `focusTrap` keeps Tab inside the modal after focus left it, e.g. after an overlay click with `clickToClose: false`
+* Fix: focus returns to the opener when an open modal is unmounted (`v-if`, a route change)
+* Fix: a `draggable` selector handle rendered after the modal opened can drag it
+* Fix: dragging and resizing stop when a touch is cancelled, and do not start on the right mouse button
+* Fix: Escape that ends an input-method composition (Chinese, Japanese, Korean input) does not close the modal
+* Fix: Escape works in browsers without `Array.prototype.findLast` (Safari before 15.4)
+* Fix: resizing keeps `minWidth` / `minHeight` when the window is smaller than them
+* Fix (types): props objects typed with an interface are accepted by `open()` and `show()`
 * Fix: changing `draggable` on an open modal takes effect
 * Fix: `closed` no longer fires twice when a modal is re-opened and closed before it renders
 * Components use `<script setup>`; one shared Escape listener instead of one per modal

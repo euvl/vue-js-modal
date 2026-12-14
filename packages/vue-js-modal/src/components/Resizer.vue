@@ -52,6 +52,9 @@ let stopTracking = null
 const modalElement = () => instance.proxy.$el?.parentElement
 
 const start = event => {
+  // Left button only (touch events have no button)
+  if (event.button > 0) return
+
   const { clientX, clientY } = Dom.getTouchEvent(event)
 
   stopTracking?.()

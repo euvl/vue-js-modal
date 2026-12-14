@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import Modal from './Modal.vue'
 import {
@@ -581,6 +582,57 @@ describe('reset', () => {
 })
 
 describe('draggable', () => {
+  it('a selector handle rendered after opening still drags', async () => {
+    const ready = ref(false)
+    const wrapper = await open(
+      { draggable: '.handle' },
+      {
+        slots: {
+          default: () =>
+            ready.value ? h('div', { class: 'handle' }, 'grip') : h('p', '…')
+        }
+      }
+    )
+    $modal().show('test')
+    await settle()
+    ready.value = true
+    await nextTick()
+
+    const handle = wrapper.find('.handle').element
+    mouse(handle, 'mousedown', 100, 100)
+    mouse(document, 'mousemove', 140, 120)
+    mouse(document, 'mouseup', 140, 120)
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([40, 20])
+
+    // Presses outside the handle do not drag
+    mouse(wrapper.find('.vm--modal').element, 'mousedown', 0, 0)
+    mouse(document, 'mousemove', 50, 50)
+    mouse(document, 'mouseup', 50, 50)
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([40, 20])
+  })
+
+  it('ignores the right mouse button', async () => {
+    const wrapper = await open({ draggable: true })
+    $modal().show('test')
+    await settle()
+
+    wrapper.find('.vm--modal').element.dispatchEvent(
+      new MouseEvent('mousedown', {
+        clientX: 100,
+        clientY: 100,
+        button: 2,
+        bubbles: true
+      })
+    )
+    mouse(document, 'mousemove', 150, 150)
+    mouse(document, 'mouseup', 150, 150)
+
+    expect([wrapper.vm.shiftLeft, wrapper.vm.shiftTop]).toEqual([0, 0])
+    expect(document.documentElement.classList.contains('vm--dragging')).toBe(
+      false
+    )
+  })
+
   it('can be switched on and off while open (#741)', async () => {
     const wrapper = await open({ draggable: false })
     $modal().show('test')
@@ -893,6 +945,29 @@ describe('focus', () => {
     box.focus()
     tab(box, true)
     expect(document.activeElement).toBe(wrapper.find('.last').element)
+  })
+})
+
+describe('focus on unmount', () => {
+  it('hands focus back when an open modal is removed (v-if, route change)', async () => {
+    const button = document.createElement('button')
+    document.body.appendChild(button)
+    button.focus()
+    const wrapper = mountModal(
+      modalVue,
+      { focusTrap: true },
+      {
+        slots: { default: '<button>inside</button>' }
+      }
+    )
+    $modal().show('test')
+    await settle()
+    expect(document.activeElement).not.toBe(button)
+
+    wrapper.unmount()
+
+    expect(document.activeElement).toBe(button)
+    button.remove()
   })
 })
 

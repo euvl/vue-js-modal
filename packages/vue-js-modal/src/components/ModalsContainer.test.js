@@ -332,3 +332,64 @@ it('the closed event carries what the modal was closed with', async () => {
 
   expect(closed.mock.calls[0][0].params).toEqual({ reason: 'saved' })
 })
+
+describe('closing dynamic modals before they open', () => {
+  it('handle.close(value) in the same tick settles with value, nothing opens', async () => {
+    const handle = root.$modal.open(Content)
+    handle.close(5)
+
+    await expect(handle).resolves.toBe(5)
+    await settle()
+    expect(containerModals()).toHaveLength(0)
+    expect(root.$modal.isOpen(handle.name)).toBe(false)
+  })
+
+  it('hide(name) and hideAll() in the same tick close them', async () => {
+    const named = root.$modal.open(Content, {}, { name: 'x' })
+    root.$modal.hide('x', 'gone')
+    const other = root.$modal.open(Content)
+    root.$modal.hideAll()
+
+    await expect(named).resolves.toBe('gone')
+    await expect(other).resolves.toBeUndefined()
+    await settle()
+    expect(containerModals()).toHaveLength(0)
+  })
+
+  it('toggle(name) in the same tick closes it', async () => {
+    root.$modal.show(Content, {}, { name: 'y' })
+    root.$modal.toggle('y')
+    await settle()
+
+    expect(containerModals()).toHaveLength(0)
+    expect(root.$modal.isOpen('y')).toBe(false)
+  })
+})
+
+describe('modals sharing a name', () => {
+  it('handle.close and emit("close") close that modal only', async () => {
+    const a = root.$modal.open(Content, { text: 'a' }, { name: 'x' })
+    const b = root.$modal.open(Content, { text: 'b' }, { name: 'x' })
+    await settle()
+
+    a.close('A')
+    await expect(a).resolves.toBe('A')
+    await settle()
+    expect(root.$modal.isOpen('x')).toBe(true)
+
+    document.querySelector('.close').click()
+    await expect(b).resolves.toEqual({ via: 'button' })
+  })
+
+  it('keeps a listener for "close" passed in the component props', async () => {
+    const onClose = vi.fn()
+    root.$modal.show(Content, { onClose })
+    await settle()
+
+    document.querySelector('.close').click()
+    await settle()
+
+    expect(onClose).toHaveBeenCalledWith({ via: 'button' })
+    expect(containerModals()).toHaveLength(0)
+  })
+})

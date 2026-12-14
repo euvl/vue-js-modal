@@ -40,7 +40,7 @@ type PropsOf<C> = C extends new (...args: any) => { $props: infer P }
   ? P
   : C extends (props: infer P, ...args: any) => any
     ? P
-    : Record<string, unknown>
+    : Record<string, any>
 
 /** The value a component emits with "close": emit('close', value). */
 export type CloseValueOf<C> =
@@ -77,7 +77,7 @@ export interface ModalApi {
   show(name: string, params?: unknown): void
   show(
     component: Component,
-    componentProps?: Record<string, unknown>,
+    componentProps?: Record<string, any>,
     modalProps?: DynamicModalProps,
     modalEvents?: Record<string, (...args: any[]) => unknown>,
     componentSlots?: ModalSlots
@@ -159,7 +159,7 @@ export interface ModalProps {
 }
 
 /** Props of a dynamic modal: modal props, plus attributes such as class. */
-export type DynamicModalProps = ModalProps & Record<string, unknown>
+export type DynamicModalProps = ModalProps & Record<string, any>
 
 export type ModalEmits = {
   'update:modelValue': (value: boolean) => void

@@ -6,7 +6,6 @@
 import {
   defineComponent,
   h,
-  inject,
   markRaw,
   mergeProps,
   nextTick,
@@ -15,7 +14,6 @@ import {
   toHandlers
 } from 'vue'
 import Modal from './Modal.vue'
-import { ModalApiKey } from '../keys'
 
 const PREFIX = 'dynamic_modal_'
 
@@ -33,10 +31,11 @@ let nextId = 0
 export default defineComponent({
   name: 'VueJsModalsContainer',
   setup(_, { expose }) {
-    const $modal = inject(ModalApiKey)
     const modals = reactive([])
     // Modal instances by id; not reactive, written from ref callbacks
     const instances = {}
+    // Ids added in this tick and not opened yet
+    const pending = new Set()
 
     /* Removes a modal and reports what it was closed with */
     const finish = (id, result) => {
@@ -48,7 +47,7 @@ export default defineComponent({
       }
     }
 
-    /** Adds a modal and opens it on the next tick; returns its name. */
+    /** Adds a modal and opens it on the next tick; returns { id, name }. */
     const add = (
       component,
       componentAttrs = {},
@@ -60,6 +59,7 @@ export default defineComponent({
       const id = String(nextId++)
       const name = modalAttrs.name || PREFIX + id
 
+      pending.add(id)
       modals.push(
         markRaw({
           id,
@@ -73,6 +73,9 @@ export default defineComponent({
       )
 
       nextTick(() => {
+        // Closed before it opened (see close and dismissPending)
+        if (!pending.delete(id)) return
+
         const instance = instances[id]
         instance?.toggle(true)
 
@@ -82,7 +85,28 @@ export default defineComponent({
         }
       })
 
-      return name
+      return { id, name }
+    }
+
+    /** Closes one modal, also before it has opened. */
+    const close = (id, value) => {
+      if (pending.delete(id)) {
+        finish(id, value)
+      } else {
+        instances[id]?.toggle(false, value)
+      }
+    }
+
+    /**
+     * Closes the modals with this name (every one without a name) that were
+     * shown in this tick and have not opened yet.
+     */
+    const dismissPending = (name, value) => {
+      for (const modal of [...modals]) {
+        if (name === undefined || modal.modalAttrs.name === name) {
+          if (pending.delete(modal.id)) finish(modal.id, value)
+        }
+      }
     }
 
     // The app is going away: settle whatever is still open.
@@ -90,13 +114,13 @@ export default defineComponent({
       for (const modal of [...modals]) finish(modal.id)
     })
 
-    /** Shown in this tick and not rendered yet */
+    /** Shown in this tick and not opened yet */
     const isPending = name =>
       modals.some(
-        modal => modal.modalAttrs.name === name && !instances[modal.id]
+        modal => modal.modalAttrs.name === name && pending.has(modal.id)
       )
 
-    expose({ add, isPending })
+    expose({ add, close, dismissPending, isPending })
 
     return () =>
       h(
@@ -116,10 +140,10 @@ export default defineComponent({
             () =>
               h(
                 modal.component,
-                {
-                  ...modal.componentAttrs,
-                  onClose: params => $modal.hide(modal.modalAttrs.name, params)
-                },
+                // Closes this modal only, not others sharing its name
+                mergeProps(modal.componentAttrs, {
+                  onClose: params => close(modal.id, params)
+                }),
                 modal.componentSlots
               )
           )

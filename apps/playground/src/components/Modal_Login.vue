@@ -3,6 +3,7 @@
     name="demo-login"
     transition="pop-out"
     :width="modalWidth"
+    :adaptive="true"
     :focus-trap="true"
     :height="400"
   >

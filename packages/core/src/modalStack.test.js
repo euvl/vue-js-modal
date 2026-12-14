@@ -74,6 +74,32 @@ describe('ModalStack', () => {
   })
 })
 
+describe('ModalStack, keys', () => {
+  it('ignores Escape that ends an IME composition', () => {
+    const e = entry(EscapeStrategy.Close)
+    ModalStack.push(e)
+
+    window.dispatchEvent(
+      new KeyboardEvent('keyup', { key: 'Escape', isComposing: true })
+    )
+    expect(e.close).not.toHaveBeenCalled()
+
+    escape()
+    expect(e.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('top() finds the newest matching entry', () => {
+    const a = entry(EscapeStrategy.Close)
+    const b = entry(EscapeStrategy.Pass)
+    ModalStack.push(a)
+    ModalStack.push(b)
+
+    expect(ModalStack.top()).toBe(b)
+    expect(ModalStack.top(x => x === a)).toBe(a)
+    expect(ModalStack.top(() => false)).toBeUndefined()
+  })
+})
+
 describe('ScrollLock', () => {
   it('keeps <body> locked until every holder has let go', () => {
     const locked = () => document.body.classList.contains('vm--block-scroll')

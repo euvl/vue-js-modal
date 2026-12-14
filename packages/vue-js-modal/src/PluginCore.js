@@ -103,7 +103,7 @@ export const createModalApi = (
       done = resolve
     })
 
-    const name = isComponent(component)
+    const added = isComponent(component)
       ? getContainer()?.add(
           component,
           componentProps,
@@ -115,12 +115,13 @@ export const createModalApi = (
       : console.warn(UNSUPPORTED_ARGUMENT_ERROR, component)
 
     // Nothing to render (server side, or not a component): settle now.
-    if (name === undefined) done()
+    if (!added) done()
 
     return Object.assign(result, {
-      name,
+      name: added?.name,
+      // This modal only, also before it has opened
       close: value => {
-        if (name !== undefined) hide(name, value)
+        if (added) container?.close(added.id, value)
       }
     })
   }
@@ -137,15 +138,23 @@ export const createModalApi = (
     }
   }
 
+  // Dynamic modals shown in this tick are not registered yet: the
+  // container closes those.
   const hide = (name, params) => {
+    container?.dismissPending(name, params)
     registry.get(name).forEach(modal => modal.toggle(false, params))
   }
 
   const toggle = (name, params) => {
+    if (container?.isPending(name)) {
+      container.dismissPending(name, params)
+      return
+    }
     registry.get(name).forEach(modal => modal.toggle(!modal.isOpen, params))
   }
 
   const hideAll = () => {
+    container?.dismissPending()
     registry.all().forEach(modal => modal.toggle(false))
   }
 

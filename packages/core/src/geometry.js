@@ -237,7 +237,8 @@ export const resizedSize = ({
   }
 
   return {
-    width: inRange(min.width, max.width, width),
-    height: inRange(min.height, max.height, height)
+    // min wins over max (a viewport smaller than minWidth), as in fitAdaptive
+    width: inRange(min.width, Math.max(min.width, max.width), width),
+    height: inRange(min.height, Math.max(min.height, max.height), height)
   }
 }

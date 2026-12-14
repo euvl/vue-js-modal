@@ -6,13 +6,14 @@ const DRAGGING_CLASS = 'vm--dragging'
 /**
  * Drags by `handle` (a ref to an element, or null while dragging is off).
  *
+ *   accepts(event) -> boolean whether a press there starts a drag (optional)
  *   start() -> { left, top }  the shift when the drag begins
  *   move({ left, top })       the new shift
  *   end()                     on release
  *
  * Inputs inside the handle stay usable; text selection is off while dragging.
  */
-export const useDraggable = (handle, { start, move, end }) => {
+export const useDraggable = (handle, { accepts, start, move, end }) => {
   let stopTracking = null
 
   const stop = () => {
@@ -22,7 +23,12 @@ export const useDraggable = (handle, { start, move, end }) => {
   }
 
   const onPointerDown = event => {
-    if (Dom.isInput(event.target)) {
+    // Left button only (touch events have no button)
+    if (event.button > 0 || Dom.isInput(event.target)) {
+      return
+    }
+
+    if (accepts && !accepts(event)) {
       return
     }
 

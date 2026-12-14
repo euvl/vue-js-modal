@@ -9,7 +9,9 @@
     :focus-trap="true"
     :click-to-close="clickToClose"
     :transition="transition"
-    :aria-labelledby="params.title ? titleId : textId"
+    :aria-labelledby="
+      params.title ? titleId : params.component ? undefined : textId
+    "
     :aria-describedby="params.title ? textId : undefined"
     @before-open="beforeOpened"
     @before-close="beforeClosed"

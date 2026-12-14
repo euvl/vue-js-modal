@@ -515,23 +515,25 @@ const onOverlayClick = () => {
 }
 
 /* Draggable while fully open; toggling the prop takes effect at once */
-const dragHandle = computed(() => {
-  const element = dialog.value
+// Listens on the whole modal; with a selector, only presses inside a
+// matching element start a drag, so a handle rendered later works too.
+const dragHandle = computed(() =>
+  props.draggable && modalState.value === TransitionState.Enter
+    ? dialog.value
+    : null
+)
 
-  if (
-    !element ||
-    !props.draggable ||
-    modalState.value !== TransitionState.Enter
-  ) {
-    return null
+const isDragHandle = event => {
+  if (props.draggable === true) {
+    return true
   }
 
-  return props.draggable === true
-    ? element
-    : element.querySelector(props.draggable)
-})
+  const handle = event.target.closest?.(props.draggable)
+  return !!handle && dialog.value.contains(handle)
+}
 
 useDraggable(dragHandle, {
+  accepts: isDragHandle,
   start: () => shift.value,
   move({ left, top }) {
     shiftLeft.value = left
@@ -641,6 +643,12 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  // Removed while open (v-if, a route change): hand focus back all the same
+  trap.disable()
+  if (isOpen.value && holdsFocus()) {
+    restoreFocus()
+  }
+
   unregister(props.name)
   ModalStack.remove(stackEntry)
   ScrollLock.unlock(stackEntry)

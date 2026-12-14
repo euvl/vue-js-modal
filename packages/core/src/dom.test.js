@@ -155,4 +155,18 @@ describe('trackPointer', () => {
     window.dispatchEvent(new MouseEvent('mousemove'))
     expect(move).not.toHaveBeenCalled()
   })
+
+  it('stops on touchcancel (a gesture taking the touch over)', () => {
+    const move = vi.fn()
+    const end = vi.fn()
+    Dom.trackPointer({ move, end })
+
+    window.dispatchEvent(new Event('touchcancel'))
+    const touchmove = new Event('touchmove')
+    touchmove.touches = [{ clientX: 1 }]
+    window.dispatchEvent(touchmove)
+
+    expect(end).toHaveBeenCalledTimes(1)
+    expect(move).not.toHaveBeenCalled()
+  })
 })

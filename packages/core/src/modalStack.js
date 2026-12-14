@@ -14,6 +14,12 @@ const onKeyUp = event => {
     return
   }
 
+  // Escape that cancels IME composition (Chinese, Japanese, ...) is not
+  // meant for the modal.
+  if (event.isComposing) {
+    return
+  }
+
   const target = top(entry => entry.escape() !== EscapeStrategy.Pass)
 
   if (target?.escape() === EscapeStrategy.Close) {
@@ -45,4 +51,10 @@ export const remove = entry => {
 }
 
 /** The top-most entry that `accepts` (any by default), or undefined */
-export const top = (accepts = () => true) => stack.findLast(accepts)
+export const top = (accepts = () => true) => {
+  // Not Array#findLast: the build targets ES2020 (Safari < 15.4 lacks it)
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (accepts(stack[i])) return stack[i]
+  }
+  return undefined
+}

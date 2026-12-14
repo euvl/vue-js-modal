@@ -41,6 +41,9 @@ const isNothingFocused = () => {
   return !document.activeElement
 }
 
+/* Enabled traps, oldest first: only the newest one handles Tab */
+const enabledTraps = []
+
 class FocusTrap {
   constructor() {
     this.root = null
@@ -70,7 +73,16 @@ class FocusTrap {
   }
 
   onKeyDown(event) {
-    if (!isTabPressed(event)) {
+    if (
+      !isTabPressed(event) ||
+      enabledTraps[enabledTraps.length - 1] !== this
+    ) {
+      return
+    }
+
+    // Focus is in another modal (stacked without a trap): not ours to move.
+    const dialog = document.activeElement?.closest?.('[role="dialog"]')
+    if (dialog && dialog !== this.root) {
       return
     }
 
@@ -126,7 +138,10 @@ class FocusTrap {
       firstElement.focus()
     }
 
-    this.root.addEventListener('keydown', this.onKeyDown)
+    // On the document, not the root: Tab must be caught after focus left
+    // the modal too (an overlay click moves it to <body>).
+    enabledTraps.push(this)
+    document.addEventListener('keydown', this.onKeyDown, true)
   }
 
   disable() {
@@ -134,7 +149,8 @@ class FocusTrap {
       return
     }
 
-    this.root.removeEventListener('keydown', this.onKeyDown)
+    document.removeEventListener('keydown', this.onKeyDown, true)
+    enabledTraps.splice(enabledTraps.indexOf(this), 1)
     this.root = null
   }
 }

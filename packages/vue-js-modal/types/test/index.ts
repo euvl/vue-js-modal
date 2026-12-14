@@ -125,3 +125,11 @@ async function opens() {
   const plain = await api.open(Plain);
   const anything: unknown = plain;
 }
+
+// Interface-typed props objects are accepted (no index signature needed)
+interface UserProps { userId: number }
+declare const userProps: UserProps;
+const sharedModalProps: ModalProps = { width: 400 };
+api.show(Comp, userProps, sharedModalProps);
+api.open(Plain, {}, sharedModalProps);
+const withDefaults: VueJSModalOptions = { dynamicDefaults: sharedModalProps };

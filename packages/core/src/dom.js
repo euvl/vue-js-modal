@@ -83,6 +83,7 @@ export const trackPointer = ({ move, end }) => {
     window.removeEventListener('touchmove', onMove)
     window.removeEventListener('mouseup', onEnd)
     window.removeEventListener('touchend', onEnd)
+    window.removeEventListener('touchcancel', onEnd)
   }
 
   window.addEventListener('mousemove', onMove)
@@ -90,6 +91,8 @@ export const trackPointer = ({ move, end }) => {
   window.addEventListener('touchmove', onMove, { passive: false })
   window.addEventListener('mouseup', onEnd)
   window.addEventListener('touchend', onEnd)
+  // A touch taken over by the system (a gesture, a call) ends the drag too
+  window.addEventListener('touchcancel', onEnd)
 
   return stop
 }
