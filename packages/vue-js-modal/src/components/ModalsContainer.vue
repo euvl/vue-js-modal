@@ -14,8 +14,21 @@ import {
   toHandlers
 } from 'vue'
 import Modal from './Modal.vue'
+import Drawer from './Drawer.vue'
 
 const PREFIX = 'dynamic_modal_'
+
+/**
+ * modalProps.drawer renders a <Drawer>: true for the default side, or the
+ * side ("left", "right", "top", "bottom").
+ */
+const wrapperOf = ({ drawer, ...attrs }) =>
+  drawer
+    ? {
+        component: Drawer,
+        attrs: typeof drawer === 'string' ? { side: drawer, ...attrs } : attrs
+      }
+    : { component: Modal, attrs }
 
 /** Slots may be VNodes or functions of the slot scope; Vue 3 wants functions. */
 const toSlots = slots =>
@@ -126,10 +139,12 @@ export default defineComponent({
       h(
         'div',
         { id: 'modals-container' },
-        modals.map(modal =>
-          h(
-            Modal,
-            mergeProps(modal.modalAttrs, toHandlers(modal.modalListeners), {
+        modals.map(modal => {
+          const wrapper = wrapperOf(modal.modalAttrs)
+
+          return h(
+            wrapper.component,
+            mergeProps(wrapper.attrs, toHandlers(modal.modalListeners), {
               key: modal.id,
               ref: instance => {
                 if (instance) instances[modal.id] = instance
@@ -147,7 +162,7 @@ export default defineComponent({
                 modal.componentSlots
               )
           )
-        )
+        })
       )
   }
 })

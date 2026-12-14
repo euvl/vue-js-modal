@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import Plugin from '../Plugin'
 import Modal from '../components/Modal.vue'
 import Dialog from '../components/Dialog.vue'
+import Drawer from '../components/Drawer.vue'
 import { ModalApiKey, ModalRegistryKey } from '../keys'
 
 export {
@@ -39,6 +40,9 @@ export const createModalVue = (options = {}) => {
       app.component(api.context.componentName, Modal)
       if (options.dialog) {
         app.component(options.dialogComponentName || 'VDialog', Dialog)
+      }
+      if (options.drawer) {
+        app.component(options.drawerComponentName || 'VDrawer', Drawer)
       }
     }
   }

@@ -163,6 +163,16 @@ const growsUp = [Handle.Top, Handle.TopLeft, Handle.TopRight]
 const isHandle = handle => Object.values(Handle).includes(handle)
 
 /**
+ * The dimensions a handle changes: an edge changes one, a corner both.
+ * The other dimension keeps its own size (a "100%" height stays relative
+ * to the window while the width is dragged).
+ */
+export const resizedAxes = handle => ({
+  width: growsRight.includes(handle) || growsLeft.includes(handle),
+  height: growsDown.includes(handle) || growsUp.includes(handle)
+})
+
+/**
  * Shift that keeps the edges opposite to the dragged handle fixed while the
  * modal grows by `growth` ({ width, height }).
  *

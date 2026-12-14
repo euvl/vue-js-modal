@@ -161,6 +161,31 @@ this.$modal.show('dialog', {
 })
 ```
 
+## A side panel
+
+```html
+<template>
+  <button @click="open = true">Filters</button>
+
+  <v-drawer
+    v-model="open"
+    side="right"
+    :size="360"
+    resizable
+    aria-label="Filters"
+  >
+    <form class="filters" @submit.prevent="open = false">
+      …
+      <button type="submit">Apply</button>
+    </form>
+  </v-drawer>
+</template>
+```
+
+With `resizable`, the left edge of a right drawer drags to make it wider; its `minWidth` and `maxWidth` hold.
+
+For a bottom sheet as tall as its content, leave out `size`: `<v-drawer side="bottom">`.
+
 ## Close everything
 
 ```js

@@ -380,3 +380,17 @@ describe('resizedSize', () => {
     })
   })
 })
+
+describe('resizedAxes', () => {
+  it.each([
+    [Geometry.Handle.Left, { width: true, height: false }],
+    [Geometry.Handle.Right, { width: true, height: false }],
+    [Geometry.Handle.Top, { width: false, height: true }],
+    [Geometry.Handle.Bottom, { width: false, height: true }],
+    [Geometry.Handle.TopLeft, { width: true, height: true }],
+    [Geometry.Handle.BottomRight, { width: true, height: true }],
+    ['nope', { width: false, height: false }]
+  ])('%s changes %o', (handle, axes) => {
+    expect(Geometry.resizedAxes(handle)).toEqual(axes)
+  })
+})

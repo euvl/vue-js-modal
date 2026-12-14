@@ -16,6 +16,12 @@ Register [`<v-dialog>`](./intro#dialogs).
 
 ---
 
+#### `drawer: Boolean`
+
+Register [`<v-drawer>`](./intro#drawers).
+
+---
+
 #### `componentName: String` `default: "Modal"`
 
 The global name of the modal component, for apps that already have a component called `Modal`:
@@ -36,6 +42,12 @@ The global name of the dialog component.
 
 ---
 
+#### `drawerComponentName: String` `default: "VDrawer"`
+
+The global name of the drawer component.
+
+---
+
 #### `dynamicDefaults: Object`
 
 Modal properties applied to every modal opened with `$modal.open()` or `$modal.show(component)`:
@@ -46,7 +58,7 @@ app.use(VModal, { dynamicDefaults: { draggable: true, height: 'auto' } })
 
 ### TypeScript
 
-`$modal`, `useModal()`, and the global `<Modal>` and `<VDialog>` components are typed when the package is installed. If you change `componentName` or `dialogComponentName`, declare the new names:
+`$modal`, `useModal()`, and the global `<Modal>`, `<VDialog>` and `<VDrawer>` components are typed when the package is installed. If you change `componentName`, `dialogComponentName` or `drawerComponentName`, declare the new names:
 
 ```ts
 // env.d.ts
@@ -126,7 +138,11 @@ const emit = defineEmits<{ close: [confirmed: boolean] }>()
 ```
 
 ```js
-const confirmed = await modal.open(ConfirmDelete, { file }, { width: 400, height: 'auto' })
+const confirmed = await modal.open(
+  ConfirmDelete,
+  { file },
+  { width: 400, height: 'auto' }
+)
 
 if (confirmed) {
   await api.delete(file)

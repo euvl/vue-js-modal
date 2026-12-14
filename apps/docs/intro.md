@@ -74,7 +74,11 @@ import ConfirmDelete from './ConfirmDelete.vue'
 
 const modal = useModal()
 
-const confirmed = await modal.open(ConfirmDelete, { file: 'notes.txt' }, { width: 400, height: 'auto' })
+const confirmed = await modal.open(
+  ConfirmDelete,
+  { file: 'notes.txt' },
+  { width: 400, height: 'auto' }
+)
 // true or false, or undefined when dismissed with Escape or a click outside
 ```
 
@@ -127,3 +131,40 @@ Each `<v-dialog>` answers to its `name` (default `"dialog"`), so you can have se
 ```
 
 ![](https://user-images.githubusercontent.com/1577802/85934434-0dac5300-b8da-11ea-9db5-34fa5a0b7fe0.png)
+
+## Drawers
+
+`<v-drawer>` is a modal that slides in from an edge of the window, for navigation, filters or settings panels. Enable it in the plugin options (or import `Drawer` and register it yourself):
+
+```js
+app.use(VModal, { drawer: true })
+```
+
+```html
+<v-drawer v-model="menuOpen" side="left" aria-label="Menu">
+  <nav>…</nav>
+</v-drawer>
+```
+
+It opens and closes like any modal: `v-model`, a `name` for `$modal.show(name)`, Escape, an overlay click, and the same [events](./events). Focus moves into it and stays there (`focusTrap` is on by default), and the page behind it does not scroll.
+
+| Property     | Default          |                                                                                                                                    |
+| ------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `side`       | `"right"`        | `"left"`, `"right"`, `"top"` or `"bottom"`                                                                                         |
+| `size`       | `320` / `"auto"` | Width of a left or right drawer, height of a top or bottom one. A number, `"300px"`, `"40%"`, or `"auto"` (as tall as the content) |
+| `resizable`  | `false`          | Drag the edge facing the page to resize it. Needs a fixed `size`                                                                   |
+| `lockScroll` | `true`           | Stop the page from scrolling while it is open                                                                                      |
+
+Left and right drawers are full height, top and bottom ones full width, and none is wider or taller than the window. Their content scrolls inside the drawer. The other [modal properties](./properties), such as `name`, `clickToClose`, `escape`, `teleport`, `classes`, `minWidth` or `transition`, work as on `<Modal>`. The ones that place a modal (`width`, `height`, `shiftX`, `shiftY`, `draggable`, `adaptive`) are decided by `side` and `size`.
+
+Any component opens in a drawer from code too, with `drawer` in the modal properties: `true` for the right side, or the side:
+
+```js
+const filters = await this.$modal.open(
+  Filters,
+  { current },
+  { drawer: 'left', size: 360 }
+)
+```
+
+The drawer box has the classes `vm--drawer` and `vm--drawer-{side}`; its content is in `.vm--drawer-body`. The default transition is `vm-transition--drawer-{side}`.

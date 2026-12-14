@@ -133,3 +133,36 @@ const sharedModalProps: ModalProps = { width: 400 };
 api.show(Comp, userProps, sharedModalProps);
 api.open(Plain, {}, sharedModalProps);
 const withDefaults: VueJSModalOptions = { dynamicDefaults: sharedModalProps };
+
+// <Drawer>
+import { Drawer, type DrawerProps, type DrawerSide } from "../index";
+
+type DrawerInstanceProps = InstanceType<typeof Drawer>["$props"];
+const drawerProps: DrawerInstanceProps = {
+  side: "left",
+  size: "40%",
+  resizable: true,
+  lockScroll: false,
+  name: "filters",
+  modelValue: true,
+  "onUpdate:modelValue": (value: boolean) => value,
+  escape: "none",
+  minWidth: 200,
+  onClosed: (event: ModalEvent) => event.name,
+};
+const side: DrawerSide = "bottom";
+const plainDrawer: DrawerProps = { side };
+// @ts-expect-error: not a side
+const badSide: DrawerProps = { side: "middle" };
+// @ts-expect-error: the side places it
+const placed: DrawerProps = { shiftX: 0.5 };
+declare const drawerRef: InstanceType<typeof Drawer>;
+drawerRef.toggle(true);
+const drawerOpen: boolean = drawerRef.isOpen;
+
+app.use(VueJSModal, { drawer: true, drawerComponentName: "AppDrawer" });
+api.open(Comp, {}, { drawer: "left", size: 280 });
+api.open(Comp, {}, { drawer: true });
+api.show(Comp, {}, { drawer: "top" });
+// @ts-expect-error: not a side
+api.open(Comp, {}, { drawer: "middle" });

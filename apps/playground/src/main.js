@@ -6,6 +6,7 @@ import App from './App.vue'
 createApp(App)
   .use(VueJsModal, {
     dialog: true,
+    drawer: true,
     dynamicDefaults: {
       draggable: true,
       adaptive: true

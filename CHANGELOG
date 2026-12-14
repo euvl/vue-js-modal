@@ -1,3 +1,14 @@
+v 3.1.0 (unreleased)
+
+Added:
+
+* `<v-drawer>` (`Drawer`): a modal that slides in from the left, right, top or bottom. `side`, `size`, `resizable` (by the edge facing the page) and `lockScroll`; everything else (`v-model`, `name`, Escape, events, focus) works as on `<Modal>`. Register it with `app.use(VModal, { drawer: true })`
+* `$modal.open(Component, props, { drawer: 'left' })` (or `show`) opens a component in a drawer
+
+Fixed:
+
+* Resizing a modal by an edge changes only that dimension: a `"50%"` height no longer turns into pixels when the width is dragged
+
 v 3.0.0
 
 Vue 3 only. Vue 2 stays on 2.x (`npm install vue-js-modal@2`); this release has every 2.0.2 fix.

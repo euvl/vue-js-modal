@@ -292,6 +292,19 @@ describe('resize compensation (onModalResize)', () => {
     })
   })
 
+  it('an edge changes one dimension; the other keeps its % size', () => {
+    const vm = geometry({ width: '50%', height: '50%' })
+    resize(vm, 'vue-modal-right', 100, 0)
+    expect(vm.modal).toMatchObject({
+      width: 700,
+      widthType: 'px',
+      height: 50,
+      heightType: '%'
+    })
+    resize(vm, 'vue-modal-bottom', 0, 100)
+    expect(vm.modal).toMatchObject({ height: 400, heightType: 'px' })
+  })
+
   it('keeps the centre fixed when centerResize is true (default)', () => {
     const vm = geometry()
     resize(vm, 'vue-modal-right', 100, 0)

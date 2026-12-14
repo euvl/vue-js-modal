@@ -17,6 +17,25 @@
       </div>
     </modal>
 
+    <v-drawer
+      v-model="drawerOpen"
+      :side="drawerSide"
+      :size="drawerSide === 'left' || drawerSide === 'right' ? 340 : 260"
+      :min-width="240"
+      :min-height="160"
+      resizable
+      aria-label="Drawer demo"
+    >
+      <div class="model-demo">
+        <p>
+          <code>side="{{ drawerSide }}"</code>. Drag the edge facing the page to
+          resize it.
+        </p>
+        <p v-for="n in 12" :key="n" class="drawer-filler">Row {{ n }}</p>
+        <button class="btn" @click="drawerOpen = false">Close</button>
+      </div>
+    </v-drawer>
+
     <v-dialog
       @before-opened="dialogEvent('before-open')"
       @before-closed="dialogEvent('before-close')"
@@ -90,6 +109,7 @@ import DemoCustomComponent from './components/Modal_CustomComponent.vue'
 import DemoDynamicInline from './components/Dynamic_Inline.vue'
 import DemoDynamicConfirm from './components/Dynamic_Confirm.vue'
 import DemoDynamicNamed from './components/Dynamic_Named.vue'
+import DemoDrawerSheet from './components/Drawer_Sheet.vue'
 
 /* global __VERSION__ */
 
@@ -110,6 +130,9 @@ export default {
   data() {
     return {
       modelOpen: false,
+      drawerOpen: false,
+      drawerSide: 'right',
+      sheetAnswer: 'Dynamic, height auto',
       confirmAnswer: 'Click to answer',
       canBeShown: false,
       version: __VERSION__
@@ -179,6 +202,18 @@ export default {
             example('With buttons', 'Three actions', () =>
               this.showButtonsDialog()
             )
+          ]
+        },
+        {
+          label: 'Drawers',
+          examples: [
+            ...['right', 'left', 'top'].map(side =>
+              example(`From the ${side}`, 'v-model, resizable', () => {
+                this.drawerSide = side
+                this.drawerOpen = true
+              })
+            ),
+            example('Bottom sheet', this.sheetAnswer, () => this.openSheet())
           ]
         },
         {
@@ -267,6 +302,15 @@ export default {
       )
 
       this.confirmAnswer = `Answered: ${confirmed}`
+    },
+
+    async openSheet() {
+      const answer = await this.$modal.open(
+        DemoDrawerSheet,
+        {},
+        { drawer: 'bottom' }
+      )
+      this.sheetAnswer = `Answered: ${answer}`
     },
 
     showDynamicRuntimeModal() {

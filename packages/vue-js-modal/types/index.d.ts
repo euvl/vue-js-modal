@@ -16,6 +16,10 @@ export interface VueJSModalOptions {
   dialog?: boolean
   /** Global name of the dialog component. Default "VDialog". */
   dialogComponentName?: string
+  /** Register the drawer component. */
+  drawer?: boolean
+  /** Global name of the drawer component. Default "VDrawer". */
+  drawerComponentName?: string
   /** Modal props applied to every dynamic modal. */
   dynamicDefaults?: DynamicModalProps
 }
@@ -158,8 +162,14 @@ export interface ModalProps {
   shiftY?: number
 }
 
-/** Props of a dynamic modal: modal props, plus attributes such as class. */
-export type DynamicModalProps = ModalProps & Record<string, any>
+/**
+ * Props of a dynamic modal: modal props, plus attributes such as class.
+ * With `drawer`, it opens in a drawer: true (right side) or the side.
+ */
+export type DynamicModalProps = ModalProps &
+  Partial<Pick<DrawerProps, 'size' | 'lockScroll'>> & {
+    drawer?: boolean | DrawerSide
+  } & Record<string, any>
 
 export type ModalEmits = {
   'update:modelValue': (value: boolean) => void
@@ -207,6 +217,53 @@ export type DialogEmits = {
 
 /** The dialog component, for local registration. */
 export declare const Dialog: DefineSetupFnComponent<DialogProps, DialogEmits>
+/** The edge of the window a drawer slides in from. */
+export type DrawerSide = 'left' | 'right' | 'top' | 'bottom'
+
+/**
+ * Props of <VDrawer>: the modal's, except those that place it, which the
+ * side decides.
+ */
+export interface DrawerProps
+  extends Omit<
+    ModalProps,
+    | 'width'
+    | 'height'
+    | 'shiftX'
+    | 'shiftY'
+    | 'adaptive'
+    | 'draggable'
+    | 'reset'
+    | 'resizeEdges'
+    | 'centerResize'
+    | 'resizeIndicator'
+  > {
+  /** Default "right". */
+  side?: DrawerSide
+  /**
+   * Width on the left/right (default 320), height on the top/bottom
+   * (default "auto").
+   */
+  size?: ModalSize
+  /** Drag the edge facing the page to resize it (not with size "auto"). */
+  resizable?: boolean
+  /** Stop the page from scrolling while open. Default true. */
+  lockScroll?: boolean
+  /** Default true. */
+  focusTrap?: boolean
+}
+
+type DrawerBase = DefineSetupFnComponent<
+  DrawerProps,
+  ModalEmits,
+  SlotsType<{ default?: () => VNode[] }>
+>
+
+/** The drawer component, for local registration. */
+export declare const Drawer: new (
+  ...args: ConstructorParameters<DrawerBase>
+) => InstanceType<DrawerBase> & ModalExposed
+
 /** Package version. */
 export declare const version: string
 
@@ -217,6 +274,7 @@ declare module 'vue' {
   interface GlobalComponents {
     Modal: typeof Modal
     VDialog: typeof Dialog
+    VDrawer: typeof Drawer
   }
 }
 

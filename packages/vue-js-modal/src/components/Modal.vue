@@ -543,10 +543,17 @@ useDraggable(dragHandle, {
 })
 
 const onModalResize = event => {
-  modal.widthType = 'px'
-  modal.width = event.size.width
-  modal.heightType = 'px'
-  modal.height = event.size.height
+  // Only what the handle changes becomes px; a % or full-height side stays.
+  const axes = Geometry.resizedAxes(event.direction)
+
+  if (axes.width) {
+    modal.widthType = 'px'
+    modal.width = event.size.width
+  }
+  if (axes.height) {
+    modal.heightType = 'px'
+    modal.height = event.size.height
+  }
 
   // Keep the edges opposite to the dragged handle in place
   if (!props.centerResize) {
