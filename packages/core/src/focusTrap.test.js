@@ -162,4 +162,26 @@ describe('FocusTrap', () => {
     // instead of being wrapped back to "first".
     expect(tab(document.activeElement).defaultPrevented).toBe(false)
   })
+
+  it('keeps focus that is already inside the root on enable', () => {
+    document.getElementById('middle').focus()
+    new FocusTrap().enable(root)
+
+    expect(document.activeElement.id).toBe('middle')
+  })
+
+  it('from the root itself, Tab enters at the first element and Shift+Tab at the last', () => {
+    root.tabIndex = -1
+    root.focus()
+    const trap = new FocusTrap()
+    trap.enable(root)
+    expect(document.activeElement).toBe(root)
+
+    expect(tab(root).defaultPrevented).toBe(true)
+    expect(document.activeElement.id).toBe('first')
+
+    root.focus()
+    expect(tab(root, true).defaultPrevented).toBe(true)
+    expect(document.activeElement.id).toBe('last')
+  })
 })

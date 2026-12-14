@@ -113,7 +113,15 @@ Scrollable content & auto height
 
 #### `focusTrap: Boolean`
 
-Enables focus trap meaning that only inputs/buttons that are withing the modal window can be focused by pressing Tab (plugin uses very naive implementation of the focus trap)
+Keeps Tab and Shift+Tab inside the modal: from the last focusable element Tab goes back to the first, and the other way round.
+
+Focus moves into every modal when it opens, with or without `focusTrap`: to an element with `autofocus` inside it, otherwise to the modal box. When the modal closes, focus goes back to what had it before (the button that opened it), unless focus has since moved somewhere outside the modal.
+
+```html
+<modal name="rename">
+  <input v-model="title" autofocus />
+</modal>
+```
 
 ---
 
@@ -243,6 +251,18 @@ Horizontal position in `%`, default is `0.5` (meaning that modal box will be in 
 Vertical position in `%`, default is `0.5` (meaning that modal box will be in the middle (50% from top) of the window.
 
 ---
+
+## Accessibility
+
+The modal box has `role="dialog"` and `aria-modal="true"`. Give it a name that screen readers announce with `aria-label` or `aria-labelledby`; `aria-describedby` adds a description. These go on the dialog element, other attributes on the container:
+
+```html
+<modal name="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+</modal>
+```
+
+`<v-dialog>` is named by its title (or its text when there is none) on its own.
 
 ## Example
 

@@ -9,6 +9,8 @@
     :focus-trap="true"
     :click-to-close="clickToClose"
     :transition="transition"
+    :aria-labelledby="params.title ? titleId : textId"
+    :aria-describedby="params.title ? textId : undefined"
     @before-open="beforeOpened"
     @before-close="beforeClosed"
     @opened="$emit('opened', $event)"
@@ -17,6 +19,7 @@
     <div class="vue-dialog-content">
       <div
         v-if="params.title"
+        :id="titleId"
         class="vue-dialog-content-title"
         :[contentProp].prop="params.title || ''"
       />
@@ -26,7 +29,7 @@
         :is="params.component"
         v-if="params.component"
       />
-      <div v-else :[contentProp].prop="params.text || ''" />
+      <div v-else :id="textId" :[contentProp].prop="params.text || ''" />
     </div>
     <div v-if="buttons.length" class="vue-dialog-buttons">
       <button
@@ -44,7 +47,7 @@
   </Modal>
 </template>
 <script setup>
-import { computed, markRaw, ref } from 'vue'
+import { computed, markRaw, ref, useId } from 'vue'
 import Modal from './Modal.vue'
 
 defineOptions({ name: 'VueJsDialog' })
@@ -63,6 +66,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['before-opened', 'opened', 'before-closed', 'closed'])
+
+/* Screen readers announce the title, or the text when there is none */
+const id = useId()
+const titleId = `${id}-title`
+const textId = `${id}-text`
 
 /* The params of $modal.show('dialog', params) */
 const params = ref({})

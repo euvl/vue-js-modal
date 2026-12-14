@@ -740,55 +740,124 @@ describe('draggable', () => {
   })
 })
 
-describe('focusTrap', () => {
-  it('focuses the first focusable element once opened', async () => {
+describe('focus', () => {
+  const trigger = () => {
+    const button = document.createElement('button')
+    document.body.appendChild(button)
+    button.focus()
+    return button
+  }
+
+  const tab = (target, shiftKey = false) =>
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true
+      })
+    )
+
+  it('moves focus to the modal box on open', async () => {
+    const button = trigger()
     const wrapper = await open(
-      { focusTrap: true },
+      {},
+      { slots: { default: '<button class="first">a</button>' } }
+    )
+    $modal().show('test')
+    await settle()
+
+    const box = wrapper.find('.vm--modal').element
+    expect(document.activeElement).toBe(box)
+    expect(box.getAttribute('tabindex')).toBe('-1')
+    button.remove()
+  })
+
+  it('focuses an [autofocus] element inside instead', async () => {
+    const wrapper = await open(
+      {},
       {
-        slots: { default: '<button class="first">a</button><button>b</button>' }
+        slots: {
+          default: '<button>a</button><input class="name" autofocus />'
+        }
       }
     )
     $modal().show('test')
     await settle()
 
-    expect(document.activeElement).toBe(wrapper.find('.first').element)
+    expect(document.activeElement).toBe(wrapper.find('.name').element)
   })
 
-  it('does not restore focus to an element removed while open', async () => {
-    const trigger = document.createElement('button')
-    document.body.appendChild(trigger)
-    trigger.focus()
-    await open(
-      { focusTrap: true },
-      { slots: { default: '<button>x</button>' } }
-    )
-
-    $modal().show('test')
-    await settle()
-    trigger.remove()
-
-    $modal().hide('test')
-    await expect(settle()).resolves.toBeUndefined()
-    expect(document.activeElement).not.toBe(trigger)
-  })
-
-  it('blurs whatever was focused before opening', async () => {
-    const outside = document.createElement('input')
-    document.body.appendChild(outside)
-    outside.focus()
+  it('hands focus back on close, without focusTrap', async () => {
+    const button = trigger()
     await open()
 
     $modal().show('test')
     await settle()
+    expect(document.activeElement).not.toBe(button)
 
-    expect(document.activeElement).not.toBe(outside)
-    outside.remove()
+    $modal().hide('test')
+    await settle()
+    expect(document.activeElement).toBe(button)
+    button.remove()
   })
 
-  it('restores focus to the previously focused element on close', async () => {
-    const trigger = document.createElement('button')
-    document.body.appendChild(trigger)
-    trigger.focus()
+  it('hands focus back when closed before it rendered', async () => {
+    const button = trigger()
+    await open()
+
+    $modal().show('test')
+    $modal().hide('test')
+    await settle()
+
+    expect(document.activeElement).toBe(button)
+    button.remove()
+  })
+
+  it('stacked modals hand focus back one by one', async () => {
+    const button = trigger()
+    const first = await open(
+      {},
+      { slots: { default: '<button class="inner">open next</button>' } }
+    )
+    const second = await open({ name: 'second' })
+
+    $modal().show('test')
+    await settle()
+    first.find('.inner').element.focus()
+    $modal().show('second')
+    await settle()
+    expect(document.activeElement).toBe(second.find('.vm--modal').element)
+
+    $modal().hide('second')
+    await settle()
+    expect(document.activeElement).toBe(first.find('.inner').element)
+
+    $modal().hide('test')
+    await settle()
+    expect(document.activeElement).toBe(button)
+    button.remove()
+  })
+
+  it('leaves focus alone on close when it moved outside the modal', async () => {
+    const button = trigger()
+    await open()
+    $modal().show('test')
+    await settle()
+
+    const elsewhere = document.createElement('input')
+    document.body.appendChild(elsewhere)
+    elsewhere.focus()
+    $modal().hide('test')
+    await settle()
+
+    expect(document.activeElement).toBe(elsewhere)
+    button.remove()
+    elsewhere.remove()
+  })
+
+  it('does not restore focus to an element removed while open', async () => {
+    const button = trigger()
     await open(
       { focusTrap: true },
       { slots: { default: '<button>x</button>' } }
@@ -796,11 +865,60 @@ describe('focusTrap', () => {
 
     $modal().show('test')
     await settle()
+    button.remove()
+
     $modal().hide('test')
+    await expect(settle()).resolves.toBeUndefined()
+    expect(document.activeElement).not.toBe(button)
+  })
+
+  it('focusTrap: Tab from the box enters the modal and stays inside', async () => {
+    const wrapper = await open(
+      { focusTrap: true },
+      {
+        slots: {
+          default:
+            '<button class="first">a</button><button class="last">b</button>'
+        }
+      }
+    )
+    $modal().show('test')
+    await settle()
+    const box = wrapper.find('.vm--modal').element
+    expect(document.activeElement).toBe(box)
+
+    tab(box)
+    expect(document.activeElement).toBe(wrapper.find('.first').element)
+
+    box.focus()
+    tab(box, true)
+    expect(document.activeElement).toBe(wrapper.find('.last').element)
+  })
+})
+
+describe('aria attributes', () => {
+  it('label the dialog element; other attributes stay on the container', async () => {
+    const wrapper = await open(
+      {},
+      {
+        attrs: {
+          'aria-label': 'Settings',
+          'aria-describedby': 'settings-help',
+          class: 'mine'
+        }
+      }
+    )
+    $modal().show('test')
     await settle()
 
-    expect(document.activeElement).toBe(trigger)
-    trigger.remove()
+    const box = wrapper.find('.vm--modal').element
+    expect(box.getAttribute('aria-label')).toBe('Settings')
+    expect(box.getAttribute('aria-describedby')).toBe('settings-help')
+    expect(box.classList.contains('mine')).toBe(false)
+
+    const container = wrapper.find('.vm--container').element
+    expect(container.classList.contains('mine')).toBe(true)
+    expect(container.hasAttribute('aria-label')).toBe(false)
   })
 })
 

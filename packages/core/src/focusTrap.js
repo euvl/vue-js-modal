@@ -83,6 +83,16 @@ class FocusTrap {
       return
     }
 
+    // Focus on the modal box itself (or outside it): Tab enters at the
+    // start, Shift+Tab at the end, instead of leaving the modal.
+    const active = document.activeElement
+    if (active === this.root || !this.root.contains(active)) {
+      const target = event.shiftKey ? last : first
+      target.focus()
+      event.preventDefault()
+      return
+    }
+
     // SHIFT + TAB
     if (event.shiftKey && isFocused(first)) {
       last.focus()
@@ -109,9 +119,10 @@ class FocusTrap {
 
     this.root = root
 
+    // Focus already inside (the modal moved it there): leave it.
     const firstElement = this.firstElement()
 
-    if (firstElement) {
+    if (firstElement && !root.contains(document.activeElement)) {
       firstElement.focus()
     }
 

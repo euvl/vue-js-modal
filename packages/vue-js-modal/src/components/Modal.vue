@@ -4,7 +4,7 @@
     :to="typeof teleport === 'string' ? teleport : 'body'"
     :disabled="teleport === false"
   >
-    <div v-bind="$attrs" :class="containerClass">
+    <div v-bind="containerAttrs($attrs)" :class="containerClass">
       <transition
         :name="overlayTransition || DEFAULT_TRANSITION"
         @before-enter="overlayState = TransitionState.Entering"
@@ -35,8 +35,10 @@
           ref="dialog"
           :class="['vm--modal', classes]"
           :style="modalStyle"
+          v-bind="dialogAttrs($attrs)"
           role="dialog"
           aria-modal="true"
+          tabindex="-1"
         >
           <slot />
           <Resizer
@@ -76,6 +78,20 @@ const TransitionState = {
 }
 
 const RESIZE_EDGES = ['r', 'br', 'b', 'bl', 'l', 'tl', 't', 'tr']
+
+/*
+ * Attributes name the dialog element when they label it, so screen readers
+ * announce them; everything else (class, data-*, ...) goes on the container.
+ */
+const DIALOG_ATTRS = ['aria-label', 'aria-labelledby', 'aria-describedby']
+const dialogAttrs = attrs =>
+  Object.fromEntries(
+    Object.entries(attrs).filter(([key]) => DIALOG_ATTRS.includes(key))
+  )
+const containerAttrs = attrs =>
+  Object.fromEntries(
+    Object.entries(attrs).filter(([key]) => !DIALOG_ATTRS.includes(key))
+  )
 
 /* Shared prop definitions */
 const isSize = value => value === 'auto' || Size.isValid(value)
@@ -336,6 +352,22 @@ const stackEntry = {
 
 let previouslyFocused = null
 
+/** Into the modal: its [autofocus] element, else the modal box itself */
+const focusInto = element => {
+  if (element.contains(document.activeElement)) {
+    return
+  }
+
+  const target = element.querySelector('[autofocus]') || element
+  target.focus({ preventScroll: true })
+}
+
+/** Focus is in this modal, or nowhere: closing it should hand focus back. */
+const holdsFocus = () => {
+  const active = document.activeElement
+  return !active || active === document.body || !!dialog.value?.contains(active)
+}
+
 const restoreFocus = () => {
   const element = previouslyFocused
   previouslyFocused = null
@@ -368,7 +400,8 @@ const open = params => {
   isOpen.value = true
   ModalStack.push(stackEntry)
 
-  // Hand focus back on close; blur so key events don't go to the page.
+  // Handed back on close. Blur until the modal renders and takes focus, so
+  // key events don't go to the page.
   previouslyFocused = document.activeElement
   Dom.blurActiveElement()
 
@@ -402,6 +435,13 @@ const close = params => {
 
   closeParams = params
   isOpen.value = false
+
+  // Back to what had focus before opening, unless focus moved on elsewhere.
+  if (holdsFocus()) {
+    restoreFocus()
+  } else {
+    previouslyFocused = null
+  }
   ScrollLock.unlock(stackEntry)
   ModalStack.remove(stackEntry)
 
@@ -414,9 +454,6 @@ const close = params => {
   // Closed before the enter transition rendered anything (show + hide in
   // one tick): no transition hooks will run, so finish now.
   if (!rendered) {
-    if (props.focusTrap) {
-      restoreFocus()
-    }
     finishClose()
   }
 }
@@ -468,10 +505,7 @@ const afterModalEnter = () => {
 const beforeModalLeave = () => {
   modalState.value = TransitionState.Leaving
 
-  if (trap.enabled()) {
-    trap.disable()
-    restoreFocus()
-  }
+  trap.disable()
 }
 
 const onOverlayClick = () => {
@@ -558,6 +592,8 @@ watch(
   (element, previous) => {
     if (previous) resizeObserver?.unobserve(previous)
     if (element) resizeObserver?.observe(element)
+    // Rendered on open: move focus in, so keys and screen readers follow.
+    if (element && isOpen.value) focusInto(element)
   },
   { flush: 'post' }
 )
@@ -657,6 +693,8 @@ defineExpose({ toggle, isOpen })
 
 .vm--modal {
   position: relative;
+  /* Focused on open (tabindex="-1") so focus is inside; no ring on the box */
+  outline: none;
   overflow: hidden;
   box-sizing: border-box;
 

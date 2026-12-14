@@ -92,6 +92,16 @@ describe('Dialog', () => {
       focusTrap: true,
       shiftY: 0.3
     })
+    // Focus starts on the dialog box; Tab moves to its buttons
+    const box = wrapper.find('.vm--modal').element
+    expect(document.activeElement).toBe(box)
+    box.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true
+      })
+    )
     expect(document.activeElement.textContent).toBe('OK')
   })
 
@@ -205,5 +215,29 @@ describe('Dialog', () => {
       '<b>title</b>'
     )
     expect(wrapper.find('.vue-dialog-buttons button').text()).toBe('<i>ok</i>')
+  })
+
+  it('names itself by its title for screen readers, described by its text', async () => {
+    mountDialog()
+    await showDialog({ title: 'Delete file?', text: 'Cannot be undone.' })
+
+    const box = wrapper.find('.vm--modal').element
+    const label = document.getElementById(box.getAttribute('aria-labelledby'))
+    const description = document.getElementById(
+      box.getAttribute('aria-describedby')
+    )
+    expect(label.textContent).toBe('Delete file?')
+    expect(description.textContent).toBe('Cannot be undone.')
+  })
+
+  it('without a title, is named by its text', async () => {
+    mountDialog()
+    await showDialog({ text: 'Saved.' })
+
+    const box = wrapper.find('.vm--modal').element
+    expect(
+      document.getElementById(box.getAttribute('aria-labelledby')).textContent
+    ).toBe('Saved.')
+    expect(box.hasAttribute('aria-describedby')).toBe(false)
   })
 })

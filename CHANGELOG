@@ -4,6 +4,7 @@ Vue 3 only. Vue 2 stays on 2.x (`npm install vue-js-modal@2`); this release has 
 
 Migrating from 2.x:
 
+* Focus moves into a modal when it opens (its `autofocus` element, else the modal box) and back to the opener when it closes, with or without `focusTrap`. With `focusTrap`, focus no longer jumps to the first button; Tab gets there
 * `Vue.use(VModal, options)` becomes `app.use(VModal, options)`; options are unchanged
 * Custom `transition` / `overlayTransition` CSS: rename `NAME-enter` to `NAME-enter-from` and use `NAME-leave-to` for the leave end state (Vue 3 class names). The built-in transitions are already renamed
 * `slot="top-right"` becomes `<template #top-right>`
@@ -15,6 +16,7 @@ Migrating from 2.x:
 
 Added:
 
+* `aria-label`, `aria-labelledby` and `aria-describedby` on `<Modal>` name the dialog element (they ended up on the container, so screen readers missed them); `<v-dialog>` is named by its title
 * Nuxt 3 / 4 module: `modules: ['vue-js-modal/nuxt']` installs the plugin, adds the stylesheet to the server-rendered page and auto-imports `useModal()`; options under `vueJsModal` in nuxt.config (typed)
 * `$modal.open(Component, props, modalProps)`: returns a promise of the value the modal is closed with (`emit('close', value)`), `undefined` when dismissed; the handle has `close(value)` and `name`. Props and result are typed
 * The `closed` event carries the params the modal was closed with
